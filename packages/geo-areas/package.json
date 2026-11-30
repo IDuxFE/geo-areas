@@ -25,7 +25,7 @@
   "license": "MIT",
   "description": "Bilingual countries, calling codes, Chinese administrative divisions and ECharts-ready GeoJSON",
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@vant/area-data": "^2.2.0",
     "cldr-core": "^49.0.0",
     "cldr-localenames-full": "^49.0.0",
@@ -34,7 +34,7 @@
     "i18n-iso-countries": "^7.14.0",
     "libphonenumber-js": "^1.13.17",
     "pinyin-pro": "^3.29.5",
-    "typescript": "~6.0.3"
+    "typescript": "~7.0.2"
   },
   "type": "module",
   "sideEffects": false,

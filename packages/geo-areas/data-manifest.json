@@ -3,7 +3,7 @@
   "packages": {
     "@vant/area-data": "2.2.0",
     "i18n-iso-countries": "7.14.0",
-    "libphonenumber-js": "1.13.17",
+    "libphonenumber-js": "1.13.18",
     "pinyin-pro": "3.29.5",
     "cldr-core": "49.0.0",
     "cldr-localenames-full": "49.0.0"
@@ -12574,6 +12574,6 @@
     ],
     "chinaMapsWithFullErrors": []
   },
-  "fingerprint": "e7e5e02e5f48fc65687e94addbe80c0960570b79efb06becdd0b24206ed0725b",
-  "updatedAt": "2026-11-24T06:10:32.290Z"
+  "fingerprint": "ee99cfa3f514e78bd39a970577290ce61549f57472ed74a1736952a50996a142",
+  "updatedAt": "2026-12-06T23:04:35.926Z"
 }

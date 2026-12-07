@@ -27,6 +27,7 @@ overrides:
   'fs-extra': ^11.4.1
   'p-filter': ^4.1.0
   '@changesets/types@<6': ^6.1.0
+  '@changesets/cli>@inquirer/external-editor': 3.1.2
   '@idux/archive>chokidar': ^5.0.0
   'markdown-it': ^15.0.3
   'linkify-it': ^6.1.0

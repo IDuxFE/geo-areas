@@ -147,7 +147,7 @@ For complete types, subpath exports and error behavior, see the [API reference](
 
 ## Development
 
-To develop the package or run the example site, use Node.js 20.19+ within the 20.x line, or Node.js 22.12+, and pnpm 10 (the repository pins 10.34.9 for reproducible patch hashes).
+To develop the package or run the example site, use Node.js 20.19+ on the 20.x line, 22.13+ on the 22.x line, or 23.5+, and pnpm 10 (the repository pins 10.34.9 for reproducible patch hashes).
 
 ```sh
 pnpm install --frozen-lockfile

@@ -6,13 +6,14 @@ allowBuilds:
 
 overrides:
   test-exclude>glob: ^14.0.2
-  test-exclude>minimatch: ^11.0.1
-  glob@>=14.0.2>minimatch: ^11.0.1
+  test-exclude>minimatch: ^11.0.10
+  glob@>=14.0.2>minimatch: ^11.0.10
   # c8/test-exclude have not adopted the fixed glob/minimatch or current find-up APIs.
   c8>find-up: ^8.0.0
   p-locate>p-limit: ^7.3.3
   postcss>nanoid: ^6.0.2
   istanbul-lib-report>supports-color: ^11.0.0
+  cross-spawn@7: ^7.1.1
   cross-spawn>which: ^6.0.1
   '@atlaskit/pragmatic-drag-and-drop': ^2.0.2
   '@atlaskit/pragmatic-drag-and-drop-auto-scroll': ^2.1.5

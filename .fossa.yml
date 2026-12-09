@@ -7,3 +7,10 @@ paths:
     - packages/geo-areas/dist
     - packages/site/dist
     - packages/geo-areas/.cache
+vendoredDependencies:
+  licenseScanPathFilters:
+    exclude:
+      # This notice describes third-party GeoJSON distributed under ODbL 1.0.
+      # The data license remains in the package and the attribution stays public.
+      - packages/geo-areas/src/data/timezone-maps/LICENSE.txt
+      - packages/geo-areas/dist/data/timezone-maps/LICENSE.txt

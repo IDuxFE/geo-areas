@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { countries } from '@idux/geo-areas/countries'
 import { getTimeZones, loadTimeZoneGeoJSON } from '@idux/geo-areas/timezones'
-import { updateTimeZoneMap } from '../scripts/update-timezone-maps.mjs'
+import { runTimeZoneMapUpdate, updateTimeZoneMap } from '../scripts/update-timezone-maps.mjs'
 import { installEntries } from '../scripts/snapshot.mjs'
 import source from '@idux/geo-areas/timezones/manifest' with { type: 'json' }
 
@@ -197,5 +197,45 @@ test('the map updater validates its inputs and output before replacing the snaps
     assert.equal(requests.length, 5, 'Offline replay must not fetch release metadata or assets')
   } finally {
     await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('the CLI reports a verified snapshot and refuses cache misses or concurrent updates', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'geo-timezone-cli-'))
+  try {
+    const reportPath = join(root, '.cache/timezone-map-update-report.json')
+    const run = (...args) => runTimeZoneMapUpdate(root, args)
+    const snapshot = 'src/data/timezone-maps'
+    const mapPath = join(root, snapshot, 'world-timezones.json')
+    await mkdir(join(root, snapshot), { recursive: true })
+    for (const file of [
+      'src/data/timezone-regions.json',
+      `${snapshot}/world-timezones.json`,
+      `${snapshot}/world-timezones.source.json`,
+    ])
+      await copyFile(new URL(`../${file}`, import.meta.url), join(root, file))
+
+    await assert.rejects(run('--unknown'), /Usage: update:timezones/)
+    await run('--cached')
+    const success = await readFile(reportPath, 'utf8')
+    assert.equal(JSON.parse(success).status, 'success')
+    assert.equal(JSON.parse(success).changed, false)
+
+    const lock = join(root, '.update-lock')
+    await mkdir(lock)
+    await assert.rejects(run('--cached'), /Another update/)
+    assert.equal(await readFile(reportPath, 'utf8'), success)
+    await rm(lock, { recursive: true })
+
+    await writeFile(mapPath, '{}')
+    await assert.rejects(run('--cached'), /Missing cached asset or invalid checksum/)
+    const failure = JSON.parse(await readFile(reportPath, 'utf8'))
+    assert.equal(failure.status, 'failed')
+    assert.equal(failure.phase, 'download')
+    assert.equal(failure.release, source.release)
+    assert.equal(await readFile(mapPath, 'utf8'), '{}')
+    await assert.rejects(readFile(lock), { code: 'ENOENT' })
+  } finally {
+    await rm(root, { recursive: true, force: true })
   }
 })

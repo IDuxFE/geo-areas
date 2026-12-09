@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "release": "2026f",
+  "archive": {
+    "url": "https://github.com/evansiroky/timezone-boundary-builder/releases/download/2026f/timezones-with-oceans.geojson.zip",
+    "sha256": "838b3c9161e09ee944edb64cc4d9e4d2eb3ad0a3ec3d8d6a1520a5f8f6e21ac9"
+  },
+  "aliases": {
+    "url": "https://github.com/evansiroky/timezone-boundary-builder/releases/download/2026f/timezone-names-with-oceans-1970.json",
+    "sha256": "c856ac4a3f70baa38c0db36a4ebbb0413936999e1767e859f632452af41cf158"
+  },
+  "timezoneIdsSha256": "bd53db417136891c3da014eeb8a39166ab0dfd36eb31448e60474bef10218563",
+  "simplification": {
+    "tool": "mapshaper@0.8.20",
+    "method": "douglas-peucker",
+    "interval": "$.area < 1e9 ? \"0m\" : \"2000m\"",
+    "precision": "0.00001"
+  },
+  "geojsonSha256": "409147a126164c7ce6b4d1388286ed9fbea7cac5c8ccbe24237c5b201700dcba"
+}

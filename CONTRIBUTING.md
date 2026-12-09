@@ -37,6 +37,8 @@ Never edit generated data or license snapshots manually. Change acquisition/tran
 
 The world overview source is [`apache/echarts`, `master`, `test/data/map/json/world.json`](https://github.com/apache/echarts/blob/master/test/data/map/json/world.json). The acquisition script downloads it from [GitHub Raw](https://raw.githubusercontent.com/apache/echarts/master/test/data/map/json/world.json). Keep the acquisition URL, manifest provenance and bilingual site source guides synchronized when changing sources. Review the recorded hash because `master` can change. Independent country outlines continue to use Natural Earth.
 
+The data-update workflow also checks for new Timezone Boundary Builder releases. To refresh locally on macOS or Linux, run `pnpm update:data` followed by `pnpm --filter @idux/geo-areas update:timezones`. The boundary updater reads the checked-in IANA mapping from `src/data/timezone-regions.json` under the shared update lock. It requires `unzip` and `npx`, verifies upstream assets, reconciles their IDs with the current IANA snapshot, and simplifies the boundaries without clipping to political borders. Append `--cached` to replay the recorded release from hash-verified assets. The boundary manifest is available at `@idux/geo-areas/timezones/manifest`. Run `pnpm audit:data` and `pnpm check` to verify the snapshots.
+
 The code license does not replace third-party data terms. Report defects with a source URL, affected code/map ID, expected behavior and reproduction steps.
 
 ## Site examples

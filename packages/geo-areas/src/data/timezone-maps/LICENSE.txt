@@ -1,0 +1,11 @@
+The simplified time zone boundaries in dist/data/timezone-maps are distributed
+under the Open Data Commons Open Database License (ODbL) 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Source: Timezone Boundary Builder, using data © OpenStreetMap contributors.
+https://github.com/evansiroky/timezone-boundary-builder
+https://www.openstreetmap.org/copyright
+
+Features with the same IANA ID were merged, and the boundaries were simplified
+and rounded for world-scale display. The adjacent source manifest records the
+release, upstream URLs and hashes, and the simplification tool and settings.

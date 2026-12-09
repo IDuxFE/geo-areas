@@ -55,6 +55,9 @@ export interface DataManifest {
   coverage: {
     countries: number
     phoneRegions: number
+    timeZoneRegions: number
+    timeZones: number
+    countriesWithoutTimeZones: string[]
     subdivisions: number
     countriesWithoutWorldGeometry: string[]
     subdivisionsWithoutChineseTranslation: string[]
@@ -75,23 +78,26 @@ export interface DataManifest {
 
 All fields above are required. Empty gap arrays mean no corresponding gap was found in the current snapshot.
 
-| Field                        | Meaning                                                                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `schemaVersion`              | Manifest schema version, currently 3; interpret fields according to version                                             |
-| `updatedAt`                  | Snapshot generation time, ISO 8601 UTC; not the most recent check time                                                  |
-| `fingerprint`                | SHA-256 of source metadata and generated contents, including transformation changes but excluding retrieval/check times |
-| `packages`                   | Data-generation dependency versions, not the complete runtime dependency list                                           |
-| `icu`, `cldr`                | Generation environment versions; npm data dependency versions are in `packages`                                         |
-| `sources`                    | Direct-download metadata, without geometry contents                                                                     |
-| `sources[].url`              | Source URL                                                                                                              |
-| `sources[].sha256`           | Hex SHA-256 content digest                                                                                              |
-| `sources[].firstRetrievedAt` | First retrieval time of this content version, ISO 8601 UTC; preserved while unchanged                                   |
+| Field                        | Meaning                                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `schemaVersion`              | Manifest schema version, currently 4; interpret fields according to version                     |
+| `updatedAt`                  | Snapshot generation time, ISO 8601 UTC; not the most recent check time                          |
+| `fingerprint`                | SHA-256 of the sources and generated contents in this manifest, excluding retrieval/check times |
+| `packages`                   | Data-generation dependency versions, not the complete runtime dependency list                   |
+| `icu`, `cldr`                | Generation environment versions; npm data dependency versions are in `packages`                 |
+| `sources`                    | Direct-download metadata, without geometry contents                                             |
+| `sources[].url`              | Source URL                                                                                      |
+| `sources[].sha256`           | Hex SHA-256 content digest                                                                      |
+| `sources[].firstRetrievedAt` | First retrieval time of this content version, ISO 8601 UTC; preserved while unchanged           |
 
 ### Coverage fields
 
 | Field                                       | Meaning                                                                                                           |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `countries`, `phoneRegions`, `subdivisions` | Catalogue sizes; subdivisions are deduplicated                                                                    |
+| `timeZoneRegions`                           | Country or territory codes covered by the IANA table                                                              |
+| `timeZones`                                 | Distinct IANA time zone IDs                                                                                       |
+| `countriesWithoutTimeZones`                 | Catalogue codes without an IANA time zone mapping                                                                 |
 | `countriesWithoutWorldGeometry`             | Country codes absent as independent code features in the world overview; independent outline maps may still exist |
 | `subdivisionsWithoutChineseTranslation`     | Subdivision codes with `chineseName === null`                                                                     |
 | `chinaAreas`                                | China tree node count, excluding the runtime `100000` root                                                        |
@@ -124,3 +130,13 @@ All fields above are required. Empty gap arrays mean no corresponding gap was fo
 | `childMapIds`        | Registered map IDs available for further drill-down                                                                             |
 
 The developer log `.cache/update-report.json` is not packaged and is not part of this public API. See the [data sources and licensing](https://github.com/IDuxFE/geo-areas/blob/main/packages/geo-areas/README.md) for sources, updates and usage terms.
+
+## Time zone boundary manifest
+
+Time zone boundaries are simplified for world-scale display and can overlap. Their release, input hashes, and GeoJSON digest are available through `@idux/geo-areas/timezones/manifest`. The IANA region-to-zone mapping and CLDR labels are tracked by `@idux/geo-areas/manifest`.
+
+```ts
+import boundary from '@idux/geo-areas/timezones/manifest' with { type: 'json' }
+
+console.log(boundary.release, boundary.geojsonSha256)
+```

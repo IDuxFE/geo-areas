@@ -8,6 +8,18 @@ import { loadDataVMap } from './datav.mjs'
 import { validateChinaMapCoverage } from './validate-coverage.mjs'
 import { dataFingerprint } from './fingerprint.mjs'
 import { generateContinents } from './continents.mjs'
+import {
+  generateTimeZones,
+  generateTimeZoneNames,
+  parseTimeZoneAliases,
+  parseTimeZoneNames,
+  timeZoneAliasesSource,
+  timeZoneNamesSource,
+  timeZoneNamesWithAliases,
+  parseTimeZones,
+  timeZoneCoverage,
+  timeZoneSource,
+} from './timezones.mjs'
 import iso from 'i18n-iso-countries'
 import { useCascaderAreaData } from '@vant/area-data'
 import { getCountries, getCountryCallingCode } from 'libphonenumber-js'
@@ -188,10 +200,8 @@ try {
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
   }
-  ;({ fetchJSON, sources, sourceChecks, requestFailures } = createSourceClient({
-    args,
-    previousManifest,
-  }))
+  const sourceClient = createSourceClient({ args, previousManifest })
+  ;({ fetchJSON, sources, sourceChecks, requestFailures } = sourceClient)
   console.log('Reading versioned public country, Vant and Google-derived phone datasets…')
   const countries = Object.keys(iso.getAlpha2Codes())
     .filter((code) => Number(codeMappings[code]?._numeric) < 900)
@@ -216,8 +226,20 @@ try {
       callingCode: `+${getCountryCallingCode(countryCode)}`,
     }))
   assert(phones.length > 230, 'Phone source unexpectedly shrank')
-  console.log('Fetching ECharts world map and Natural Earth boundaries…')
-  const [echartsWorld, echartsChina, world, admin1, china, admin1Boundaries] = await allSources([
+  console.log(
+    'Fetching IANA time zones, CLDR time zone names, ECharts maps and Natural Earth boundaries…',
+  )
+  const [
+    echartsWorld,
+    echartsChina,
+    world,
+    admin1,
+    china,
+    admin1Boundaries,
+    timeZones,
+    timeZoneNames,
+    timeZoneAliases,
+  ] = await allSources([
     fetchJSON(
       'https://raw.githubusercontent.com/apache/echarts/master/test/data/map/json/world.json',
     ),
@@ -226,6 +248,9 @@ try {
     fetchJSON(`${neBase}/ne_10m_admin_1_label_points_details.geojson`),
     fetchChinaMap('100000'),
     fetchJSON(`${neBase}/ne_50m_admin_1_states_provinces.geojson`),
+    sourceClient.fetchSource(timeZoneSource, parseTimeZones),
+    sourceClient.fetchSource(timeZoneNamesSource, parseTimeZoneNames),
+    sourceClient.fetchSource(timeZoneAliasesSource, parseTimeZoneAliases),
   ])
   beginPhase('transform')
   const subdivisions = admin1.features
@@ -491,6 +516,11 @@ try {
   await emit('generated/continents.ts', generateContinents())
   await dataset('countries', 'Country', countries)
   await dataset('phone', 'PhoneRegion', phones)
+  await emit('data/timezone-regions.json', generateTimeZones(timeZones))
+  await emit(
+    'generated/timezone-names.ts',
+    generateTimeZoneNames(timeZoneNamesWithAliases(timeZoneNames, timeZoneAliases)),
+  )
   await dataset('china', 'ChinaArea', chinaAreas)
   await dataset('subdivisions', 'Subdivision', uniqueSubdivisions)
   const ids = [...maps.keys()].sort()
@@ -522,6 +552,7 @@ try {
   const coverage = {
     countries: countries.length,
     phoneRegions: phones.length,
+    ...timeZoneCoverage(timeZones, countries),
     subdivisions: uniqueSubdivisions.length,
     countriesWithoutWorldGeometry: countries
       .filter(
@@ -553,7 +584,7 @@ try {
       .map((map) => map.code),
   }
   const content = {
-    schemaVersion: 3,
+    schemaVersion: 4,
     packages,
     icu: process.versions.icu,
     cldr: process.versions.cldr,
@@ -588,7 +619,7 @@ try {
     'licenses/echarts-3.8.5-BSD-3-Clause.txt',
     await readFile('scripts/notices/echarts-3.8.5-BSD-3-Clause.txt', 'utf8'),
   )
-  for (const name of ['echarts-world-Apache-2.0.txt', 'echarts-world-NOTICE.txt'])
+  for (const name of ['echarts-world-Apache-2.0.txt', 'echarts-world-NOTICE.txt', 'iana-tzdb.txt'])
     await emit(`licenses/${name}`, await readFile(`scripts/notices/${name}`, 'utf8'))
   beginPhase('install')
   await installSnapshot(stage)

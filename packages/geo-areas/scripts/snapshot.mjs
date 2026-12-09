@@ -22,21 +22,32 @@ export async function acquireUpdateLock(root = '.') {
  * from the retained .update-backup-* directory before removing .update-lock.
  */
 export async function installSnapshot(stage, root = '.', fs = { mkdir, rename, rm }) {
+  await fs.mkdir(join(root, 'src/data'), { recursive: true })
+  return installEntries(
+    stage,
+    root,
+    [
+      ['generated', 'src/generated'],
+      ['data/loaders', 'src/data/loaders', 'loaders'],
+      ['data/maps', 'src/data/maps', 'maps'],
+      ['data/timezone-regions.json', 'src/data/timezone-regions.json', 'timezone-regions.json'],
+      ['data-manifest.json', 'data-manifest.json'],
+      ['CHINA_MAP_COVERAGE.md', 'CHINA_MAP_COVERAGE.md'],
+      ['licenses', 'licenses'],
+    ],
+    fs,
+  )
+}
+
+export async function installEntries(stage, root, entries, fs = { mkdir, rename, rm }) {
   const backup = join(root, `.update-backup-${process.pid}`)
-  const entries = [
-    ['generated', 'src/generated'],
-    ['data', 'src/data'],
-    ['data-manifest.json', 'data-manifest.json'],
-    ['CHINA_MAP_COVERAGE.md', 'CHINA_MAP_COVERAGE.md'],
-    ['licenses', 'licenses'],
-  ]
   await fs.mkdir(backup)
   const moved = []
   const installed = []
   try {
-    for (const [source, target] of entries) {
+    for (const [source, target, backupName = source] of entries) {
       const destination = join(root, target)
-      const saved = join(backup, source)
+      const saved = join(backup, backupName)
       try {
         await fs.rename(destination, saved)
         moved.push([saved, destination])

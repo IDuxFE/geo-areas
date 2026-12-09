@@ -7,18 +7,20 @@ Public JavaScript/TypeScript interfaces and data formats, matching the package e
 
 ## Entry points
 
-| Entry                | Exports                                                                                                  |
-| -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `@idux/geo-areas`    | All runtime APIs and public types below, except the manifest default export                              |
-| `/locale`            | `setLocale`, `getLocale`                                                                                 |
-| `/countries`         | `countries`, `getCountry`, `getCountryOptions`, `getGroupedCountryOptions`                               |
-| `/phone`             | `phoneRegions`, `getPhoneRegion`, `getRegionsByCallingCode`, `getPhoneOptions`, `getGroupedPhoneOptions` |
-| `/china`             | `chinaAreas`, `chinaAreaTree`, `getChinaArea`, `getChinaAreaOptions`                                     |
-| `/subdivisions`      | `subdivisions`, `getSubdivisions`                                                                        |
-| `/geojson`           | `availableMaps`, `hasGeoJSON`, `loadGeoJSON`, `localizeGeoJSON`; type `MapId`                            |
-| `/types`             | Public data types below, excluding `MapId`; use `import type`                                            |
-| `/manifest`          | Default JSON export typed as `DataManifest`                                                              |
-| `/geojson/<id>.json` | Default raw map JSON typed as `MapGeoJSON`                                                               |
+| Entry                 | Exports                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| `@idux/geo-areas`     | All runtime APIs and public types below, except the manifest default export                              |
+| `/locale`             | `setLocale`, `getLocale`                                                                                 |
+| `/countries`          | `countries`, `getCountry`, `getCountryOptions`, `getGroupedCountryOptions`                               |
+| `/phone`              | `phoneRegions`, `getPhoneRegion`, `getRegionsByCallingCode`, `getPhoneOptions`, `getGroupedPhoneOptions` |
+| `/timezones`          | `getTimeZones`, `getTimeZoneName`, `loadTimeZoneGeoJSON`                                                 |
+| `/timezones/manifest` | Time zone boundary release and hashes                                                                    |
+| `/china`              | `chinaAreas`, `chinaAreaTree`, `getChinaArea`, `getChinaAreaOptions`                                     |
+| `/subdivisions`       | `subdivisions`, `getSubdivisions`                                                                        |
+| `/geojson`            | `availableMaps`, `hasGeoJSON`, `loadGeoJSON`, `localizeGeoJSON`; type `MapId`                            |
+| `/types`              | Public data types below, excluding `MapId`; use `import type`                                            |
+| `/manifest`           | Default JSON export typed as `DataManifest`                                                              |
+| `/geojson/<id>.json`  | Default raw map JSON typed as `MapGeoJSON`                                                               |
 
 Paths beginning with `/` are relative to `@idux/geo-areas`. The package uses ESM. Browser projects use a bundler; Node.js environments support 20.19+. Maps load asynchronously on demand from bundled data, without external data services.
 
@@ -50,7 +52,7 @@ export interface OptionGroup<T> {
 }
 ```
 
-- Option generation, map loading and localization APIs all read `getLocale()`, initially `zh-CN`, and do not accept locale arguments. Only the two declared locales are supported; arbitrary strings have no runtime validation or fallback guarantee.
+- Option generation, map loading and localization APIs all read `getLocale()`, initially `zh-CN`, by default. `getTimeZoneName()` also accepts an explicit locale. Only the two declared locales are supported; arbitrary strings have no runtime validation or fallback guarantee.
 - Country, administrative and calling codes are strings, retaining leading zeros. Different systems such as `CN` and `100000` are not interchangeable.
 - Global first-level subdivisions use `province`; China continues with `city` and `district`. Country/territory entities use `country`.
 - Names retain both languages. Display values may fall back to upstream original names or pinyin as described below.

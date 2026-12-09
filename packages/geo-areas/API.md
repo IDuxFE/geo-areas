@@ -8,18 +8,20 @@ Public JavaScript/TypeScript interfaces and data formats, matching the package e
 
 ## Entry points
 
-| Entry                | Exports                                                                                                  |
-| -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `@idux/geo-areas`    | All runtime APIs and public types below, except the manifest default export                              |
-| `/locale`            | `setLocale`, `getLocale`                                                                                 |
-| `/countries`         | `countries`, `getCountry`, `getCountryOptions`, `getGroupedCountryOptions`                               |
-| `/phone`             | `phoneRegions`, `getPhoneRegion`, `getRegionsByCallingCode`, `getPhoneOptions`, `getGroupedPhoneOptions` |
-| `/china`             | `chinaAreas`, `chinaAreaTree`, `getChinaArea`, `getChinaAreaOptions`                                     |
-| `/subdivisions`      | `subdivisions`, `getSubdivisions`                                                                        |
-| `/geojson`           | `availableMaps`, `hasGeoJSON`, `loadGeoJSON`, `localizeGeoJSON`; type `MapId`                            |
-| `/types`             | Public data types below, excluding `MapId`; use `import type`                                            |
-| `/manifest`          | Default JSON export typed as `DataManifest`                                                              |
-| `/geojson/<id>.json` | Default raw map JSON typed as `MapGeoJSON`                                                               |
+| Entry                 | Exports                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| `@idux/geo-areas`     | All runtime APIs and public types below, except the manifest default export                              |
+| `/locale`             | `setLocale`, `getLocale`                                                                                 |
+| `/countries`          | `countries`, `getCountry`, `getCountryOptions`, `getGroupedCountryOptions`                               |
+| `/phone`              | `phoneRegions`, `getPhoneRegion`, `getRegionsByCallingCode`, `getPhoneOptions`, `getGroupedPhoneOptions` |
+| `/timezones`          | `getTimeZones`, `getTimeZoneName`, `loadTimeZoneGeoJSON`                                                 |
+| `/timezones/manifest` | Time zone boundary release and hashes                                                                    |
+| `/china`              | `chinaAreas`, `chinaAreaTree`, `getChinaArea`, `getChinaAreaOptions`                                     |
+| `/subdivisions`       | `subdivisions`, `getSubdivisions`                                                                        |
+| `/geojson`            | `availableMaps`, `hasGeoJSON`, `loadGeoJSON`, `localizeGeoJSON`; type `MapId`                            |
+| `/types`              | Public data types below, excluding `MapId`; use `import type`                                            |
+| `/manifest`           | Default JSON export typed as `DataManifest`                                                              |
+| `/geojson/<id>.json`  | Default raw map JSON typed as `MapGeoJSON`                                                               |
 
 Paths beginning with `/` are relative to `@idux/geo-areas`. The package uses ESM. Browser projects use a bundler; Node.js environments support 20.19+. Maps load asynchronously on demand from bundled data, without external data services.
 
@@ -51,7 +53,7 @@ export interface OptionGroup<T> {
 }
 ```
 
-- Option generation, map loading and localization APIs all read `getLocale()`, initially `zh-CN`, and do not accept locale arguments. Only the two declared locales are supported; arbitrary strings have no runtime validation or fallback guarantee.
+- Option generation, map loading and localization APIs all read `getLocale()`, initially `zh-CN`, by default. `getTimeZoneName()` also accepts an explicit locale. Only the two declared locales are supported; arbitrary strings have no runtime validation or fallback guarantee.
 - Country, administrative and calling codes are strings, retaining leading zeros. Different systems such as `CN` and `100000` are not interchangeable.
 - Global first-level subdivisions use `province`; China continues with `city` and `district`. Country/territory entities use `country`.
 - Names retain both languages. Display values may fall back to upstream original names or pinyin as described below.
@@ -210,6 +212,54 @@ const groups = getGroupedPhoneOptions()
 Groups are ordered as Asia (`142`), Europe (`150`), North America (`003`, including Central America and the Caribbean), South America (`005`), Africa (`002`), Oceania (`009`), and Antarctica (`010`). Empty groups are omitted; unmatched regions appear last under `other` (Other regions). There is no built-in common/favorite regions list.
 
 Membership follows the bundled CLDR territory-containment snapshot, assigning each region to one continent (for example, RU to Europe and TR to Asia), rather than splitting cross-continent countries by geometry. For this seven-continent presentation, AQ is explicitly assigned to Antarctica instead of CLDR’s Outlying Oceania. CLDR is only needed during data generation, not at runtime.
+
+## Time zone lookup
+
+Import from `/timezones` or the root entry point. Pass a case-insensitive ISO 3166-1 alpha-2 code to get an array of IANA time zone IDs in upstream table order. Each call returns a fresh array. Codes without a mapping return an empty array.
+
+```ts
+import { getTimeZones } from '@idux/geo-areas/timezones'
+
+getTimeZones('CN') // ['Asia/Shanghai', 'Asia/Urumqi']
+```
+
+The mapping comes from IANA's [`zone1970.tab`](https://data.iana.org/time-zones/tzdb/zone1970.tab). An ID can be shared by multiple regions, and a region can have multiple IDs. To format local time for a given date, pass an ID as the `timeZone` option to `Intl.DateTimeFormat`.
+
+## Get a time zone name
+
+`getTimeZoneName(id, locale?)` returns a display name and defaults to `getLocale()`. Simplified Chinese names use Unicode CLDR exemplar cities and include CLDR time zone aliases. English and missing Chinese names use a formatted IANA ID.
+
+```ts
+import { getTimeZoneName } from '@idux/geo-areas/timezones'
+
+getTimeZoneName('Asia/Shanghai', 'zh-CN') // '上海'
+getTimeZoneName('Asia/Shanghai', 'en') // 'Asia / Shanghai'
+```
+
+## Load time zone boundaries
+
+`loadTimeZoneGeoJSON()` loads simplified global boundaries for land and ocean time zones on demand from the npm package. Each call returns an independent `TimeZoneGeoJSON` object. Each feature has an IANA time zone ID in `properties.tzid`.
+
+Time zone boundaries are simplified for world-scale display and can overlap. Their release, input hashes, and GeoJSON digest are available through `@idux/geo-areas/timezones/manifest`. The IANA region-to-zone mapping and CLDR labels are tracked by `@idux/geo-areas/manifest`.
+
+The site example uses this pattern. Set `nameProperty: 'tzid'` so ECharts identifies regions by their time zone IDs.
+
+```ts
+import { loadTimeZoneGeoJSON } from '@idux/geo-areas/timezones'
+import * as echarts from 'echarts'
+
+const boundaries = await loadTimeZoneGeoJSON()
+echarts.registerMap('timezones', boundaries)
+const chart = echarts.init(document.querySelector<HTMLDivElement>('#map')!)
+chart.setOption({
+  geo: { map: 'timezones', nameProperty: 'tzid', roam: true },
+})
+chart.on('click', { componentType: 'geo' }, ({ name }) => {
+  console.log(name) // e.g. Asia/Shanghai
+})
+```
+
+The boundaries come from [Timezone Boundary Builder](https://github.com/evansiroky/timezone-boundary-builder) and OpenStreetMap contributors and are distributed under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Chinese administrative divisions
 
@@ -413,6 +463,9 @@ export interface DataManifest {
   coverage: {
     countries: number
     phoneRegions: number
+    timeZoneRegions: number
+    timeZones: number
+    countriesWithoutTimeZones: string[]
     subdivisions: number
     countriesWithoutWorldGeometry: string[]
     subdivisionsWithoutChineseTranslation: string[]
@@ -433,23 +486,26 @@ export interface DataManifest {
 
 All fields above are required. Empty gap arrays mean no corresponding gap was found in the current snapshot.
 
-| Field                        | Meaning                                                                                                                 |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `schemaVersion`              | Manifest schema version, currently 3; interpret fields according to version                                             |
-| `updatedAt`                  | Snapshot generation time, ISO 8601 UTC; not the most recent check time                                                  |
-| `fingerprint`                | SHA-256 of source metadata and generated contents, including transformation changes but excluding retrieval/check times |
-| `packages`                   | Data-generation dependency versions, not the complete runtime dependency list                                           |
-| `icu`, `cldr`                | Generation environment versions; npm data dependency versions are in `packages`                                         |
-| `sources`                    | Direct-download metadata, without geometry contents                                                                     |
-| `sources[].url`              | Source URL                                                                                                              |
-| `sources[].sha256`           | Hex SHA-256 content digest                                                                                              |
-| `sources[].firstRetrievedAt` | First retrieval time of this content version, ISO 8601 UTC; preserved while unchanged                                   |
+| Field                        | Meaning                                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `schemaVersion`              | Manifest schema version, currently 4; interpret fields according to version                     |
+| `updatedAt`                  | Snapshot generation time, ISO 8601 UTC; not the most recent check time                          |
+| `fingerprint`                | SHA-256 of the sources and generated contents in this manifest, excluding retrieval/check times |
+| `packages`                   | Data-generation dependency versions, not the complete runtime dependency list                   |
+| `icu`, `cldr`                | Generation environment versions; npm data dependency versions are in `packages`                 |
+| `sources`                    | Direct-download metadata, without geometry contents                                             |
+| `sources[].url`              | Source URL                                                                                      |
+| `sources[].sha256`           | Hex SHA-256 content digest                                                                      |
+| `sources[].firstRetrievedAt` | First retrieval time of this content version, ISO 8601 UTC; preserved while unchanged           |
 
 ### Coverage fields
 
 | Field                                       | Meaning                                                                                                           |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `countries`, `phoneRegions`, `subdivisions` | Catalogue sizes; subdivisions are deduplicated                                                                    |
+| `timeZoneRegions`                           | Country or territory codes covered by the IANA table                                                              |
+| `timeZones`                                 | Distinct IANA time zone IDs                                                                                       |
+| `countriesWithoutTimeZones`                 | Catalogue codes without an IANA time zone mapping                                                                 |
 | `countriesWithoutWorldGeometry`             | Country codes absent as independent code features in the world overview; independent outline maps may still exist |
 | `subdivisionsWithoutChineseTranslation`     | Subdivision codes with `chineseName === null`                                                                     |
 | `chinaAreas`                                | China tree node count, excluding the runtime `100000` root                                                        |
@@ -482,3 +538,13 @@ All fields above are required. Empty gap arrays mean no corresponding gap was fo
 | `childMapIds`        | Registered map IDs available for further drill-down                                                                             |
 
 The developer log `.cache/update-report.json` is not packaged and is not part of this public API. See the [data sources and licensing](README.md) for sources, updates and usage terms.
+
+## Time zone boundary manifest
+
+Time zone boundaries are simplified for world-scale display and can overlap. Their release, input hashes, and GeoJSON digest are available through `@idux/geo-areas/timezones/manifest`. The IANA region-to-zone mapping and CLDR labels are tracked by `@idux/geo-areas/manifest`.
+
+```ts
+import boundary from '@idux/geo-areas/timezones/manifest' with { type: 'json' }
+
+console.log(boundary.release, boundary.geojsonSha256)
+```

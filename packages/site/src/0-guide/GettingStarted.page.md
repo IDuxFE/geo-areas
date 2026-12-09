@@ -16,6 +16,7 @@ type: page
 | -------------- | ---------------------------------------------- | ---------------------------------------------------------------------- |
 | 国家与地区     | 国家选择、代码查询、按洲分组的选项             | `getCountry`、`getCountryOptions`、`getGroupedCountryOptions`          |
 | 国际电话呼叫码 | 电话地区选择、共享呼叫码反查                   | `getPhoneOptions`、`getGroupedPhoneOptions`、`getRegionsByCallingCode` |
+| 时区           | 查询 IANA 时区及显示名称，或加载全球时区边界   | `getTimeZones`、`getTimeZoneName`、`loadTimeZoneGeoJSON`               |
 | 中国行政区划   | 省 → 市 → 区县级联选择、adcode 查询            | `getChinaAreaOptions`、`getChinaArea`、`chinaAreaTree`                 |
 | 全球一级行政区 | 州、省及同级行政区选择                         | `getSubdivisions`                                                      |
 | GeoJSON 边界   | 世界与区域地图展示，在有边界数据的地区逐级下钻 | `loadGeoJSON`、`hasGeoJSON`、`availableMaps`                           |
@@ -71,6 +72,24 @@ const regions = getRegionsByCallingCode('+1')
 ```
 
 需要按洲分组时使用 `getGroupedPhoneOptions()`。这些接口提供参考元数据，电话号码解析与有效性校验需使用专门的电话处理库。
+
+### 按国家／地区查时区
+
+```ts
+import { getTimeZones } from '@idux/geo-areas/timezones'
+
+getTimeZones('CN') // ['Asia/Shanghai', 'Asia/Urumqi']
+```
+
+### 加载时区边界
+
+加载全球陆地和海洋时区边界。每个区域的 `properties.tzid` 是 IANA 时区 ID。
+
+```ts
+import { loadTimeZoneGeoJSON } from '@idux/geo-areas/timezones'
+
+const boundaries = await loadTimeZoneGeoJSON()
+```
 
 ### 中国省市区级联选择
 

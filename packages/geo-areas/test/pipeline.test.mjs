@@ -9,6 +9,11 @@ import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
 import iso from 'i18n-iso-countries'
+import {
+  timeZoneAliasesSource,
+  timeZoneNamesSource,
+  timeZoneSource,
+} from '../scripts/timezones.mjs'
 import { useCascaderAreaData } from '@vant/area-data'
 
 const exec = promisify(execFile)
@@ -46,6 +51,29 @@ async function fixture() {
     )
     await cp('scripts/notices', join(directory, 'scripts/notices'), { recursive: true })
     const sources = new Map()
+    sources.set(
+      timeZoneSource,
+      '# tzdb fixture\r\nBE,LU,NL\t+5050+00420\tEurope/Brussels\r\n' +
+        'CN\t+3114+12128\tAsia/Shanghai\r\nCN\t+4348+08735\tAsia/Urumqi\tXinjiang Time\r\n',
+    )
+    sources.set(timeZoneNamesSource, {
+      main: {
+        zh: {
+          dates: {
+            timeZoneNames: {
+              zone: {
+                Asia: { Shanghai: { exemplarCity: '上海' } },
+                Etc: { UTC: { long: { standard: '协调世界时' } } },
+              },
+              metazone: { GMT: { long: { standard: '格林尼治标准时间' } } },
+            },
+          },
+        },
+      },
+    })
+    sources.set(timeZoneAliasesSource, {
+      keyword: { u: { tz: { cnsha: { _alias: 'Asia/Shanghai PRC' } } } },
+    })
     const provinces = useCascaderAreaData()
     const countries = Object.keys(iso.getAlpha2Codes()).slice(0, 210)
     const outlines = countries.map((code) => feature({ ISO_A2: code, NAME: code }))
@@ -103,7 +131,7 @@ async function fixture() {
     for (const [url, value] of sources)
       await writeFile(
         join(directory, 'responses', `${hash(url)}.json`),
-        value === '404' ? value : JSON.stringify(value),
+        typeof value === 'string' ? value : JSON.stringify(value),
       )
     return { directory, sources }
   } catch (error) {
@@ -154,7 +182,7 @@ test(
   'offline fixtures cover update, cache stability, audit reconciliation and corruption rejection',
   { timeout: 120000 },
   async () => {
-    const { directory } = await fixture()
+    const { directory, sources } = await fixture()
     try {
       await run(directory, 'update')
       const first = await json(directory, 'data-manifest.json')
@@ -162,6 +190,16 @@ test(
       assert.equal(report.status, 'success')
       assert.equal(report.changed, true)
       assert.equal(first.coverage.subdivisions, 3001)
+      assert.equal(first.coverage.timeZoneRegions, 4)
+      assert.equal(first.coverage.timeZones, 3)
+      assert.ok(first.coverage.countriesWithoutTimeZones.includes('JP'))
+      assert.ok(!first.coverage.countriesWithoutTimeZones.includes('NL'))
+      for (const source of [timeZoneSource, timeZoneNamesSource, timeZoneAliasesSource]) {
+        assert.ok(
+          first.sources.some(({ url }) => url === source),
+          source,
+        )
+      }
       assert.equal(first.coverage.chinaMapDepth, 'prefecture')
       assert.ok(first.coverage.chinaOutlineOnlyMaps.length > 0)
       assert.ok(
@@ -223,6 +261,12 @@ test(
       await writeFile(worldPath, JSON.stringify(world))
       await assert.rejects(run(directory, 'audit', [], true), /ECharts world polygons/)
 
+      const tzResponse = join(directory, 'responses', `${hash(timeZoneSource)}.json`)
+      await writeFile(tzResponse, 'CN\t+3114+12128\tinvalid-time-zone')
+      await assert.rejects(run(directory, 'update'), /Invalid tzdb entry/)
+      assert.deepEqual(await json(directory, 'data-manifest.json'), cached)
+      await writeFile(tzResponse, sources.get(timeZoneSource))
+
       // A late validation failure must leave all previously published bytes intact.
       const before = await readFile(join(directory, 'src/data/maps/world.json'))
       const invalid = collection(
@@ -256,7 +300,10 @@ test(
     try {
       for (const [url, value] of sources)
         if (value !== '404')
-          await writeFile(join(directory, '.cache', `${hash(url)}.json`), JSON.stringify(value))
+          await writeFile(
+            join(directory, '.cache', `${hash(url)}.json`),
+            typeof value === 'string' ? value : JSON.stringify(value),
+          )
       await run(directory, 'update', ['--cached', '--province-only'], true)
       const manifest = await json(directory, 'data-manifest.json')
       assert.equal(manifest.coverage.chinaMapDepth, 'province')

@@ -1,13 +1,15 @@
 {
-  "fingerprint": "ee99cfa3f514e78bd39a970577290ce61549f57472ed74a1736952a50996a142",
-  "scope": "Snapshot/source reconciliation; not an authoritative current administrative-boundary certification.",
+  "fingerprint": "68114133fc4d6ec57f5efe30f8fcb426b58cf95cd388086525e4653524bfbd24",
+  "scope": "Snapshot/source reconciliation, including IANA IDs and CLDR names. The test suite checks time zone boundaries separately. This audit does not certify current administrative boundaries.",
   "counts": {
     "countries": 249,
     "phoneRegions": 245,
+    "timeZoneRegions": 247,
+    "timeZones": 312,
     "subdivisions": 4490,
     "chinaAreas": 3881,
     "maps": 645,
-    "sourceHashesVerified": 403,
+    "sourceHashesVerified": 406,
     "dataVMapsCompared": 398
   },
   "conversionErrors": [],

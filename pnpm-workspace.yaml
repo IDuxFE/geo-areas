@@ -49,6 +49,7 @@ overrides:
   '@types/markdown-it': ^14.1.2
 
 patchedDependencies:
+  '@idux/cdk@2.11.0': patches/@idux__cdk@2.11.0.patch
   c8@12.0.0: patches/c8@12.0.0.patch
   istanbul-lib-report@3.0.1: patches/istanbul-lib-report@3.0.1.patch
   '@idux/archive-vite-markdown-plugin@0.5.0': patches/@idux__archive-vite-markdown-plugin@0.5.0.patch

@@ -47,14 +47,12 @@ export async function deployPages({
       try {
         result = await request(statusPath)
       } catch (error) {
-        if (
-          !(
-            error.status === 429 ||
-            error.status >= 500 ||
-            error.name === 'TimeoutError' ||
-            error instanceof TypeError
-          )
-        )
+        if (!(
+          error.status === 429 ||
+          error.status >= 500 ||
+          error.name === 'TimeoutError' ||
+          error instanceof TypeError
+        ))
           throw error
         await sleep(5000)
         continue

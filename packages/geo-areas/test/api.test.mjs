@@ -1,3 +1,4 @@
+import { getTimeZoneName, getTimeZones } from '@idux/geo-areas/timezones'
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -148,4 +149,26 @@ test('country outlines and public admin-1 maps are available separately', async 
   const states = await loadGeoJSON('US-provinces')
   assert.ok(states.features.some((f) => f.properties.code === 'US-CA'))
   assert.ok(states.features.every((f) => f.properties.level === 'province'))
+})
+
+test('looks up country and territory time zones without exposing snapshot arrays', () => {
+  const ids = getTimeZones('cn')
+  assert.deepEqual(ids, ['Asia/Shanghai', 'Asia/Urumqi'])
+  assert.ok(getTimeZones('NL').includes('Europe/Brussels'))
+  assert.ok(getTimeZones('BE').includes('Europe/Brussels'))
+  assert.ok(getTimeZones('HK').includes('Asia/Hong_Kong'))
+  ids.length = 0
+  assert.deepEqual(getTimeZones('CN'), ['Asia/Shanghai', 'Asia/Urumqi'])
+  assert.deepEqual(getTimeZones('ZZ'), [])
+})
+
+test('time zone names honor locales, resolve aliases and format unknown IDs', () => {
+  assert.equal(getTimeZoneName('Asia/Shanghai'), '上海')
+  assert.equal(getTimeZoneName('US/Eastern'), '纽约')
+  assert.equal(getTimeZoneName('Etc/GMT'), '格林尼治标准时间')
+  assert.equal(getTimeZoneName('Region/Unknown_City'), 'Region / Unknown City')
+  assert.equal(getTimeZoneName('constructor'), 'constructor')
+  setLocale('en')
+  assert.equal(getTimeZoneName('Asia/Shanghai'), 'Asia / Shanghai')
+  assert.equal(getTimeZoneName('Asia/Shanghai', 'zh-CN'), '上海')
 })

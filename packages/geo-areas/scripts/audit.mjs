@@ -14,6 +14,19 @@ import { availableMaps, loadGeoJSON } from '../dist/geojson.js'
 import { validateChinaMapCoverage } from './validate-coverage.mjs'
 import { format } from 'oxfmt'
 import { generateContinents } from './continents.mjs'
+import { getTimeZoneName, getTimeZones } from '../dist/timezones.js'
+import {
+  generateTimeZones,
+  parseTimeZones,
+  timeZoneCoverage,
+  generateTimeZoneNames,
+  parseTimeZoneAliases,
+  parseTimeZoneNames,
+  timeZoneAliasesSource,
+  timeZoneNamesSource,
+  timeZoneNamesWithAliases,
+  timeZoneSource,
+} from './timezones.mjs'
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)))
 assert.equal(
@@ -31,12 +44,41 @@ const sorted = (values) => [...values].sort()
 const sameCodes = (actual, expected, context) =>
   assert.deepEqual(sorted(actual), sorted(expected), context)
 const rawSources = new Map()
+let timeZones, timeZoneNames, timeZoneAliases
 for (const source of manifest.sources) {
   const key = createHash('sha256').update(source.url).digest('hex')
   const bytes = await readFile(`.cache/${key}.json`)
   assert.equal(createHash('sha256').update(bytes).digest('hex'), source.sha256, source.url)
-  rawSources.set(source.url, JSON.parse(bytes))
+  if (source.url === timeZoneSource) timeZones = parseTimeZones(bytes.toString('utf8'))
+  else if (source.url === timeZoneNamesSource) timeZoneNames = parseTimeZoneNames(bytes)
+  else if (source.url === timeZoneAliasesSource) timeZoneAliases = parseTimeZoneAliases(bytes)
+  else rawSources.set(source.url, JSON.parse(bytes))
 }
+assert.ok(timeZones, 'Missing IANA timezone source')
+assert.ok(timeZoneNames && timeZoneAliases, 'Missing CLDR time zone names or aliases')
+const localizedTimeZoneNames = timeZoneNamesWithAliases(timeZoneNames, timeZoneAliases)
+assert.equal(
+  await readFile('src/generated/timezone-names.ts', 'utf8'),
+  generateTimeZoneNames(localizedTimeZoneNames),
+  'Time zone name snapshot must match CLDR',
+)
+for (const [id, name] of Object.entries(localizedTimeZoneNames)) {
+  assert.equal(getTimeZoneName(id, 'zh-CN'), name, id)
+}
+assert.equal(
+  await readFile('src/data/timezone-regions.json', 'utf8'),
+  generateTimeZones(timeZones),
+  'Time zone snapshot must match IANA tzdb',
+)
+for (const [code, ids] of Object.entries(timeZones)) assert.deepEqual(getTimeZones(code), ids, code)
+const {
+  timeZoneRegions,
+  timeZones: timeZoneIds,
+  countriesWithoutTimeZones,
+} = timeZoneCoverage(timeZones, countries)
+assert.equal(manifest.coverage.timeZoneRegions, timeZoneRegions)
+assert.equal(manifest.coverage.timeZones, timeZoneIds)
+assert.deepEqual(manifest.coverage.countriesWithoutTimeZones, countriesWithoutTimeZones)
 const flat = []
 const flatten = (nodes) => {
   for (const node of nodes) {
@@ -248,14 +290,16 @@ const provinceGroups = chinaAreas
 const report = {
   fingerprint: manifest.fingerprint,
   scope:
-    'Snapshot/source reconciliation; not an authoritative current administrative-boundary certification.',
+    'Snapshot/source reconciliation, including IANA IDs and CLDR names. The test suite checks time zone boundaries separately. This audit does not certify current administrative boundaries.',
   counts: {
     countries: countries.length,
     phoneRegions: phoneRegions.length,
+    timeZoneRegions,
+    timeZones: timeZoneIds,
     subdivisions: subdivisions.length,
     chinaAreas: flat.length,
     maps: manifest.coverage.maps.length,
-    sourceHashesVerified: rawSources.size,
+    sourceHashesVerified: manifest.sources.length,
     dataVMapsCompared: checkedDataVMaps,
   },
   conversionErrors: [],
@@ -276,7 +320,7 @@ const report = {
 }
 await mkdir('audit', { recursive: true })
 await writeFile('audit/data-audit.json', JSON.stringify(report, null, 2) + '\n')
-const md = `# 全量数据核对报告\n\n数据指纹：\`${manifest.fingerprint}\`。\n\n${countries.length} 个国家／地区、${phoneRegions.length} 条电话记录、${subdivisions.length} 个全球一级行政区、${flat.length} 个中国行政节点、${manifest.coverage.maps.length} 张地图。核验 ${rawSources.size} 份缓存源文件 SHA-256，逐要素比对 ${checkedDataVMaps} 张 DataV 地图的代码和原始几何，并比对 Natural Earth 独立国家及一级行政区的全部选中多边形。所有检查通过，未发现转换丢失。国家、电话与中国层级逐条和依赖源核对；所有地图检查代码唯一、双语名称、坐标与闭环。\n\n## 已修复\n\n34 个上游无下级边界的市级要素曾未生成独立地图，现先获取 \`_full.json\`，失败后再获取同代码 \`.json\` 本级轮廓。连同台湾省，共 ${outlineOnly.length} 张本级轮廓地图。页面统一显示区域填色，避免把不能继续下钻误认为数据缺失。\n\n| 父地图 | 本级轮廓 |\n| --- | --- |\n${outlineOnly.map((a) => `| ${a.parent} | ${a.code} ${a.name} |`).join('\n')}\n\n## 数据源覆盖差异（尚未补齐）\n\n这些数字相互重叠，不能相加为错误总数。保留真实源数据，不猜测代码对应关系或绘制缺失边界。完整逐项名称与代码见 [data-audit.json](./data-audit.json)。\n\n- 中国层级 ${missingAreas.length} 个节点没有同码 DataV 边界；其中台港澳 ${missingAreas.filter((a) => /^(71|81|82)/.test(a.code)).length} 个，其余 ${missingAreas.filter((a) => !/^(71|81|82)/.test(a.code)).length} 个。包含虚拟分组、镇街／开发区、区划变更和源覆盖差异；未逐项认证现行区划。\n- DataV ${extraBoundaries.length} 个边界代码未出现在 Vant 中。几何仍保留在地图内。\n- 全球总览未单独绘制 ${missingWorld.length} 个 ISO 条目，其中 ${missingWorld.filter((a) => a.standaloneMap).length} 个有独立地图；${report.countriesWithoutStandaloneMap.length} 个 ISO 条目没有独立国家轮廓。\n- 全球一级行政区 ${report.subdivisionsWithoutBoundary.length} 个没有同码 1:50m 边界（文字来源为 1:10m 数据；多数国家上游未提供该比例尺一级区划）。\n- ${untranslated.length} 个全球一级行政区缺少中文译名，显示源名称。\n\n| 省级区域 | 无同码边界的层级节点 |\n| --- | --- |\n${provinceGroups.map((p) => `| ${p.name} | ${p.unmatched.length} |`).join('\n')}\n\n## 复查\n\n运行 \`pnpm audit:data\`，使用与 manifest 哈希一致的缓存源进行离线核对；缺缓存或任一不一致时失败。用 \`pnpm update:data\` 刷新源，再重新核对。本报告证明对所记录源快照的保留情况，不证明上游已覆盖最新行政区划。\n`
+const md = `# 全量数据核对报告\n\n数据指纹：\`${manifest.fingerprint}\`。\n\n${countries.length} 个国家／地区、${phoneRegions.length} 条电话记录、${timeZoneRegions} 个地区的 ${timeZoneIds} 个 IANA 时区、${subdivisions.length} 个全球一级行政区、${flat.length} 个中国行政节点、${manifest.coverage.maps.length} 张地图。核验 ${manifest.sources.length} 份缓存源文件 SHA-256，逐要素比对 ${checkedDataVMaps} 张 DataV 地图的代码和原始几何，并比对 Natural Earth 独立国家及一级行政区的全部选中多边形。所有检查通过，未发现转换丢失。国家、电话与中国层级逐条和依赖源核对；所有地图检查代码唯一、双语名称、坐标与闭环。\n\n时区核对涵盖 IANA ID 和 CLDR 中文名称。边界 GeoJSON 和独立来源记录由 \`pnpm check\` 校验。\n\n## 已修复\n\n34 个上游无下级边界的市级要素曾未生成独立地图，现先获取 \`_full.json\`，失败后再获取同代码 \`.json\` 本级轮廓。连同台湾省，共 ${outlineOnly.length} 张本级轮廓地图。页面统一显示区域填色，避免把不能继续下钻误认为数据缺失。\n\n| 父地图 | 本级轮廓 |\n| --- | --- |\n${outlineOnly.map((a) => `| ${a.parent} | ${a.code} ${a.name} |`).join('\n')}\n\n## 数据源覆盖差异（尚未补齐）\n\n这些数字相互重叠，不能相加为错误总数。保留真实源数据，不猜测代码对应关系或绘制缺失边界。完整逐项名称与代码见 [data-audit.json](./data-audit.json)。\n\n- 中国层级 ${missingAreas.length} 个节点没有同码 DataV 边界；其中台港澳 ${missingAreas.filter((a) => /^(71|81|82)/.test(a.code)).length} 个，其余 ${missingAreas.filter((a) => !/^(71|81|82)/.test(a.code)).length} 个。包含虚拟分组、镇街／开发区、区划变更和源覆盖差异；未逐项认证现行区划。\n- DataV ${extraBoundaries.length} 个边界代码未出现在 Vant 中。几何仍保留在地图内。\n- 全球总览未单独绘制 ${missingWorld.length} 个 ISO 条目，其中 ${missingWorld.filter((a) => a.standaloneMap).length} 个有独立地图；${report.countriesWithoutStandaloneMap.length} 个 ISO 条目没有独立国家轮廓。\n- 全球一级行政区 ${report.subdivisionsWithoutBoundary.length} 个没有同码 1:50m 边界（文字来源为 1:10m 数据；多数国家上游未提供该比例尺一级区划）。\n- ${untranslated.length} 个全球一级行政区缺少中文译名，显示源名称。\n\n| 省级区域 | 无同码边界的层级节点 |\n| --- | --- |\n${provinceGroups.map((p) => `| ${p.name} | ${p.unmatched.length} |`).join('\n')}\n\n## 复查\n\n运行 \`pnpm audit:data\`，使用与 manifest 哈希一致的缓存源进行离线核对；缺缓存或任一不一致时失败。用 \`pnpm update:data\` 刷新源，再重新核对。本报告证明对所记录源快照的保留情况，不证明上游已覆盖最新行政区划。\n`
 const formatted = await format('README.md', md)
 if (formatted.errors.length) throw new Error(JSON.stringify(formatted.errors))
 await writeFile('audit/README.md', formatted.code)

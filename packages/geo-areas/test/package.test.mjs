@@ -60,9 +60,21 @@ test('the packed package has usable documentation and loads maps outside the wor
       import assert from 'node:assert/strict'
       const { availableMaps, loadGeoJSON } = await import(${JSON.stringify(module)})
       for (const id of availableMaps) assert.ok((await loadGeoJSON(id)).features.length, id)
+      const { getTimeZoneName, loadTimeZoneGeoJSON } = await import('@idux/geo-areas/timezones')
+      assert.equal(getTimeZoneName('Asia/Shanghai', 'zh-CN'), '上海')
+      const world = await loadTimeZoneGeoJSON()
+      assert.ok(world.features.some(({ properties }) => properties.tzid === 'Asia/Shanghai'))
+      assert.ok(world.features.some(({ properties }) => properties.tzid === 'America/New_York'))
+      const { default: source } = await import('@idux/geo-areas/timezones/manifest', { with: { type: 'json' } })
+      assert.ok(source.geojsonSha256)
+      const { readdir } = await import('node:fs/promises')
+      assert.deepEqual((await readdir('dist/data/timezone-maps')).sort(), [
+        'LICENSE.txt', 'world-timezones.geo.d.ts', 'world-timezones.geo.js',
+        'world-timezones.json', 'world-timezones.source.d.ts', 'world-timezones.source.json',
+      ])
     `,
       ],
-      { stdio: 'pipe' },
+      { cwd: root, stdio: 'pipe' },
     )
   } finally {
     await rm(directory, { recursive: true, force: true })

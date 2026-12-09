@@ -37,6 +37,7 @@ jobs:
       - name: Refresh upstream maintained package data
         run: pnpm --filter @idux/geo-areas update --latest @vant/area-data i18n-iso-countries libphonenumber-js pinyin-pro cldr-core cldr-localenames-full
       - run: pnpm update:data
+      - run: pnpm --filter @idux/geo-areas update:timezones
       - run: pnpm audit:data
       - run: pnpm format
       - run: pnpm lint
@@ -61,10 +62,11 @@ jobs:
           body: |
             Regenerated from upstream public sources without manual data editing.
 
+            Review the time zone map source information in packages/geo-areas/src/data/timezone-maps/*-timezones.source.json.
             Review data-manifest.json for source hashes, upstream versions and coverage gaps.
             Review the regenerated audit/data-audit.json, audit/README.md and CHINA_MAP_COVERAGE.md for conversion checks and coverage changes.
 
-            Validation: pnpm update:data; pnpm audit:data; pnpm lint; pnpm format:check; pnpm check; pnpm site:build.
+            Validation: pnpm update:data; pnpm --filter @idux/geo-areas update:timezones; pnpm audit:data; pnpm lint; pnpm format:check; pnpm check; pnpm site:build.
 
             Maintainer review and rebase merge are required. This PR updates data only; it does not generate Changesets, bump versions, create release tags or publish a package. Release notes and versioning are prepared separately when a maintainer decides to release.
           add-paths: |
@@ -80,6 +82,8 @@ jobs:
         if: always()
         with:
           name: public-data-update-report
-          path: packages/geo-areas/.cache/update-report.json
+          path: |
+            packages/geo-areas/.cache/update-report.json
+            packages/geo-areas/.cache/timezone-map-update-report.json
           if-no-files-found: warn
           retention-days: 30

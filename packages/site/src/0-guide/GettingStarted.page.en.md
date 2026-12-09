@@ -16,6 +16,7 @@ Use the data with your own UI or mapping library. The package is framework-indep
 | ------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Countries and regions           | Country selectors, code lookup and options grouped by continent         | `getCountry`, `getCountryOptions`, `getGroupedCountryOptions`          |
 | International calling codes     | Telephone region selectors and calling-code lookup                      | `getPhoneOptions`, `getGroupedPhoneOptions`, `getRegionsByCallingCode` |
+| Time zones                      | Look up IANA zones and display names, or load global boundaries         | `getTimeZones`, `getTimeZoneName`, `loadTimeZoneGeoJSON`               |
 | China administrative divisions  | Province → city → district cascaders and adcode lookup                  | `getChinaAreaOptions`, `getChinaArea`, `chinaAreaTree`                 |
 | Global first-level subdivisions | State, province and equivalent administrative selectors                 | `getSubdivisions`                                                      |
 | GeoJSON boundaries              | World and regional maps, with drill-down where boundaries are available | `loadGeoJSON`, `hasGeoJSON`, `availableMaps`                           |
@@ -71,6 +72,24 @@ const regions = getRegionsByCallingCode('+1')
 ```
 
 For grouped selectors, use `getGroupedPhoneOptions()`. These APIs provide reference metadata; use a telephone-number library when you need number parsing or validation.
+
+### Time zones by country or territory
+
+```ts
+import { getTimeZones } from '@idux/geo-areas/timezones'
+
+getTimeZones('CN') // ['Asia/Shanghai', 'Asia/Urumqi']
+```
+
+### Load time zone boundaries
+
+Load global boundaries for land and ocean time zones. Each region has an IANA time zone ID in `properties.tzid`.
+
+```ts
+import { loadTimeZoneGeoJSON } from '@idux/geo-areas/timezones'
+
+const boundaries = await loadTimeZoneGeoJSON()
+```
 
 ### China province, city and district selectors
 

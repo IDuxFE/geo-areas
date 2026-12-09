@@ -101,6 +101,9 @@ export interface DataManifest {
   coverage: {
     countries: number
     phoneRegions: number
+    timeZoneRegions: number
+    timeZones: number
+    countriesWithoutTimeZones: string[]
     subdivisions: number
     countriesWithoutWorldGeometry: string[]
     subdivisionsWithoutChineseTranslation: string[]

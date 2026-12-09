@@ -138,7 +138,7 @@ export function createSourceClient({ args, previousManifest }) {
     )
     return Buffer.concat(chunks).toString('utf8')
   }
-  async function fetchJSON(url, validate = () => {}) {
+  async function fetchSource(url, parse) {
     const file = `.cache/${hash(url)}.json`
     let text
     let mode = 'network'
@@ -155,7 +155,7 @@ export function createSourceClient({ args, previousManifest }) {
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           text = await downloadText(url)
-          validate(JSON.parse(text))
+          parse(text)
           await writeFile(file, text)
           break
         } catch (error) {
@@ -171,8 +171,7 @@ export function createSourceClient({ args, previousManifest }) {
         }
       }
     }
-    const data = JSON.parse(text)
-    validate(data)
+    const data = parse(text)
     const sha256 = hash(text)
     const retrievedAt = (await stat(file)).mtime.toISOString()
     const previous = previousManifest?.sources.find(
@@ -183,5 +182,12 @@ export function createSourceClient({ args, previousManifest }) {
     sourceChecks.push({ url, sha256, mode, retrievedAt, checkedAt: new Date().toISOString() })
     return data
   }
-  return { fetchJSON, sources, sourceChecks, requestFailures }
+  function fetchJSON(url, validate = () => {}) {
+    return fetchSource(url, (text) => {
+      const data = JSON.parse(text)
+      validate(data)
+      return data
+    })
+  }
+  return { fetchJSON, fetchSource, sources, sourceChecks, requestFailures }
 }

@@ -8,18 +8,20 @@
 
 ## 导入入口
 
-| 入口                                | 导出内容                                                                                                 |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `@idux/geo-areas`                   | 下述全部运行时 API 和类型；不包含 manifest 的默认导出                                                    |
-| `@idux/geo-areas/locale`            | `setLocale`、`getLocale`                                                                                 |
-| `@idux/geo-areas/countries`         | `countries`、`getCountry`、`getCountryOptions`、`getGroupedCountryOptions`                               |
-| `@idux/geo-areas/phone`             | `phoneRegions`、`getPhoneRegion`、`getRegionsByCallingCode`、`getPhoneOptions`、`getGroupedPhoneOptions` |
-| `@idux/geo-areas/china`             | `chinaAreas`、`chinaAreaTree`、`getChinaArea`、`getChinaAreaOptions`                                     |
-| `@idux/geo-areas/subdivisions`      | `subdivisions`、`getSubdivisions`                                                                        |
-| `@idux/geo-areas/geojson`           | `availableMaps`、`hasGeoJSON`、`loadGeoJSON`、`localizeGeoJSON`；类型 `MapId`                            |
-| `@idux/geo-areas/types`             | 本文中的公共数据类型，不包含 `MapId`；使用 `import type`                                                 |
-| `@idux/geo-areas/manifest`          | 默认导出 JSON 数据，类型为 `DataManifest`                                                                |
-| `@idux/geo-areas/geojson/<id>.json` | 默认导出指定地图的原始双语 JSON，类型为 `MapGeoJSON`                                                     |
+| 入口                                 | 导出内容                                                                                                 |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `@idux/geo-areas`                    | 下述全部运行时 API 和类型；不包含 manifest 的默认导出                                                    |
+| `@idux/geo-areas/locale`             | `setLocale`、`getLocale`                                                                                 |
+| `@idux/geo-areas/countries`          | `countries`、`getCountry`、`getCountryOptions`、`getGroupedCountryOptions`                               |
+| `@idux/geo-areas/phone`              | `phoneRegions`、`getPhoneRegion`、`getRegionsByCallingCode`、`getPhoneOptions`、`getGroupedPhoneOptions` |
+| `@idux/geo-areas/timezones`          | `getTimeZones`, `getTimeZoneName`, `loadTimeZoneGeoJSON`                                                 |
+| `@idux/geo-areas/timezones/manifest` | 时区边界版本和哈希                                                                                       |
+| `@idux/geo-areas/china`              | `chinaAreas`、`chinaAreaTree`、`getChinaArea`、`getChinaAreaOptions`                                     |
+| `@idux/geo-areas/subdivisions`       | `subdivisions`、`getSubdivisions`                                                                        |
+| `@idux/geo-areas/geojson`            | `availableMaps`、`hasGeoJSON`、`loadGeoJSON`、`localizeGeoJSON`；类型 `MapId`                            |
+| `@idux/geo-areas/types`              | 本文中的公共数据类型，不包含 `MapId`；使用 `import type`                                                 |
+| `@idux/geo-areas/manifest`           | 默认导出 JSON 数据，类型为 `DataManifest`                                                                |
+| `@idux/geo-areas/geojson/<id>.json`  | 默认导出指定地图的原始双语 JSON，类型为 `MapGeoJSON`                                                     |
 
 包采用 ESM，浏览器项目通过构建工具使用；Node.js 环境支持 20.19+。地图按需异步加载，数据随包提供，无需外部数据服务。
 
@@ -51,18 +53,18 @@ export interface OptionGroup<T> {
 }
 ```
 
-| 约定     | 定义                                                                                                                                                                   |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 语言     | 所有选项生成、地图加载和本地化接口统一读取 `getLocale()`，初始值为 `'zh-CN'`，接口不接收语言参数。仅支持简体中文和英文。没有对任意语言字符串的运行时校验或自动回退保证 |
-| 编码     | 国家代码、行政区代码、电话呼叫码均返回字符串，保留前导零。不同编码体系不能直接等同，例如国家 `CN` 与中国根节点 `100000`                                                |
-| 层级     | `country` 为国家／地区；全球州、省、邦等一级行政区统一为 `province`；中国后续层级为 `city`、`district`                                                                 |
-| 双语名称 | `name` 对象包含两种语言，但中文字段可能是上游原名回退，英文字段可能是拼音，详见各类型                                                                                  |
-| 坐标     | `[经度, 纬度]`，十进制度，保留上游值；不转换或推断坐标系。不同来源坐标不保证可直接叠加用于测绘或导航                                                                   |
-| `null`   | 必填字段值为 `null` 表示缺少对应上游数据，不代表零坐标、空字符串或其他字段的替代值                                                                                     |
-| `?`      | TypeScript 可选字段可能不存在。缺少 `children` 不应解释为现实中绝对没有下级行政区                                                                                      |
-| 查询结果 | 单项未命中返回 `undefined`，集合查询未命中返回 `[]`；地图加载未命中返回 rejected Promise                                                                               |
-| 输入处理 | 国家相关查询仅执行各函数说明的大小写／前缀处理，不会自动去除空格；中国代码和地图 ID 不做补零                                                                           |
-| 数据引用 | 导出的原始快照在类型上深只读，并在运行时递归冻结。查询函数返回可独立编辑的副本，包括嵌套名称、坐标和子节点                                                             |
+| 约定     | 定义                                                                                                                                                                                     |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 语言     | 所有选项生成、地图加载和本地化接口统一读取 `getLocale()`，初始值为 `'zh-CN'`，`getTimeZoneName()` 也可显式指定语言。仅支持简体中文和英文。没有对任意语言字符串的运行时校验或自动回退保证 |
+| 编码     | 国家代码、行政区代码、电话呼叫码均返回字符串，保留前导零。不同编码体系不能直接等同，例如国家 `CN` 与中国根节点 `100000`                                                                  |
+| 层级     | `country` 为国家／地区；全球州、省、邦等一级行政区统一为 `province`；中国后续层级为 `city`、`district`                                                                                   |
+| 双语名称 | `name` 对象包含两种语言，但中文字段可能是上游原名回退，英文字段可能是拼音，详见各类型                                                                                                    |
+| 坐标     | `[经度, 纬度]`，十进制度，保留上游值；不转换或推断坐标系。不同来源坐标不保证可直接叠加用于测绘或导航                                                                                     |
+| `null`   | 必填字段值为 `null` 表示缺少对应上游数据，不代表零坐标、空字符串或其他字段的替代值                                                                                                       |
+| `?`      | TypeScript 可选字段可能不存在。缺少 `children` 不应解释为现实中绝对没有下级行政区                                                                                                        |
+| 查询结果 | 单项未命中返回 `undefined`，集合查询未命中返回 `[]`；地图加载未命中返回 rejected Promise                                                                                                 |
+| 输入处理 | 国家相关查询仅执行各函数说明的大小写／前缀处理，不会自动去除空格；中国代码和地图 ID 不做补零                                                                                             |
+| 数据引用 | 导出的原始快照在类型上深只读，并在运行时递归冻结。查询函数返回可独立编辑的副本，包括嵌套名称、坐标和子节点                                                                               |
 
 ### 统一语言配置
 
@@ -263,6 +265,54 @@ const groups = getGroupedPhoneOptions()
 分组依次为亚洲（`142`）、欧洲（`150`）、北美洲（`003`，包含中美洲和加勒比地区）、南美洲（`005`）、非洲（`002`）、大洋洲（`009`）、南极洲（`010`）。省略空组；未匹配地区放在末尾的 `other`（其他地区）组。不内置「常用地区」名单。
 
 归属采用随包发布的 CLDR 地区包含关系快照，每个地区只归一洲（例如 RU 属欧洲、TR 属亚洲），不按几何拆分跨洲国家。七大洲展示中特别将 AQ 归入南极洲，而非 CLDR 的大洋洲外围地区。CLDR 仅用于数据生成，无运行时依赖。
+
+## 时区查询
+
+从 `/timezones` 或主入口导入。传入 ISO 3166-1 两位代码（忽略大小写），返回 IANA 时区 ID 数组。时区按上游表中的顺序返回；没有记录时返回空数组。每次调用返回独立数组。
+
+```ts
+import { getTimeZones } from '@idux/geo-areas/timezones'
+
+getTimeZones('CN') // ['Asia/Shanghai', 'Asia/Urumqi']
+```
+
+映射来自 IANA 的 [`zone1970.tab`](https://data.iana.org/time-zones/tzdb/zone1970.tab)。多个地区可以共用一个 ID，同一地区也可以对应多个 ID。需要计算给定日期的本地时间时，可将 ID 传给 `Intl.DateTimeFormat` 的 `timeZone` 选项。
+
+## 获取时区名称
+
+`getTimeZoneName(id, locale?)` 返回时区的显示名称，默认读取 `getLocale()`。简体中文使用随包发布的 Unicode CLDR 代表城市名，支持 CLDR 记录的时区别名。英文和缺少中文名称的 ID 直接按 IANA ID 格式化。
+
+```ts
+import { getTimeZoneName } from '@idux/geo-areas/timezones'
+
+getTimeZoneName('Asia/Shanghai', 'zh-CN') // '上海'
+getTimeZoneName('Asia/Shanghai', 'en') // 'Asia / Shanghai'
+```
+
+## 加载时区边界
+
+`loadTimeZoneGeoJSON()` 从 npm 包按需加载简化后的全球时区边界，涵盖陆地和海洋。每次调用返回独立的 `TimeZoneGeoJSON` 对象。每个要素的 `properties.tzid` 是 IANA 时区 ID。
+
+时区边界为全球展示而简化，部分区域可重叠。发布版本、输入哈希和 GeoJSON 哈希可通过 `@idux/geo-areas/timezones/manifest` 查询。IANA 地区到时区的映射及 CLDR 名称由 `@idux/geo-areas/manifest` 追踪。
+
+以下是站点示例所用的核心写法。用 `nameProperty: 'tzid'` 让 ECharts 通过时区 ID 标识地理区域。
+
+```ts
+import { loadTimeZoneGeoJSON } from '@idux/geo-areas/timezones'
+import * as echarts from 'echarts'
+
+const boundaries = await loadTimeZoneGeoJSON()
+echarts.registerMap('timezones', boundaries)
+const chart = echarts.init(document.querySelector<HTMLDivElement>('#map')!)
+chart.setOption({
+  geo: { map: 'timezones', nameProperty: 'tzid', roam: true },
+})
+chart.on('click', { componentType: 'geo' }, ({ name }) => {
+  console.log(name) // 例如 Asia/Shanghai
+})
+```
+
+边界数据来自 [Timezone Boundary Builder](https://github.com/evansiroky/timezone-boundary-builder) 和 OpenStreetMap 贡献者，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 分发。
 
 ## 中国行政区划
 
@@ -511,6 +561,9 @@ export interface DataManifest {
   coverage: {
     countries: number
     phoneRegions: number
+    timeZoneRegions: number
+    timeZones: number
+    countriesWithoutTimeZones: string[]
     subdivisions: number
     countriesWithoutWorldGeometry: string[]
     subdivisionsWithoutChineseTranslation: string[]
@@ -531,22 +584,25 @@ export interface DataManifest {
 
 以上字段均为必填；缺口数组为空表示当前统计中没有对应缺口。
 
-| 字段                         | 含义                                                                                      |
-| ---------------------------- | ----------------------------------------------------------------------------------------- |
-| `schemaVersion`              | manifest 结构版本，当前生成格式为 `3`；消费者应按版本解释字段                             |
-| `updatedAt`                  | 当前整体数据版本的生成时间，ISO 8601 UTC 字符串；不是最近一次检查时间                     |
-| `fingerprint`                | 来源元数据及生成数据文件内容的 SHA-256 指纹；转换结果变化会改变指纹，获取／检查时间不参与 |
-| `packages`                   | 参与数据生成的依赖包名称到版本号的映射，不是全部运行时依赖清单                            |
-| `icu` / `cldr`               | 生成环境的 ICU／CLDR 版本字符串；npm 数据包版本另见 `packages`                            |
-| `sources`                    | 直接下载来源的快照元数据数组，不包含几何正文                                              |
-| `sources[].url`              | 来源 URL                                                                                  |
-| `sources[].sha256`           | 来源内容的 SHA-256 十六进制摘要                                                           |
-| `sources[].firstRetrievedAt` | 当前来源内容版本首次获取时间，ISO 8601 UTC 字符串；内容不变时保留                         |
+| 字段                         | 含义                                                                          |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| `schemaVersion`              | manifest 结构版本，当前生成格式为 `4`；消费者应按版本解释字段                 |
+| `updatedAt`                  | 当前整体数据版本的生成时间，ISO 8601 UTC 字符串；不是最近一次检查时间         |
+| `fingerprint`                | 此清单所列数据的来源元数据及生成文件内容的 SHA-256 指纹，获取／检查时间不参与 |
+| `packages`                   | 参与数据生成的依赖包名称到版本号的映射，不是全部运行时依赖清单                |
+| `icu` / `cldr`               | 生成环境的 ICU／CLDR 版本字符串；npm 数据包版本另见 `packages`                |
+| `sources`                    | 直接下载来源的快照元数据数组，不包含几何正文                                  |
+| `sources[].url`              | 来源 URL                                                                      |
+| `sources[].sha256`           | 来源内容的 SHA-256 十六进制摘要                                               |
+| `sources[].firstRetrievedAt` | 当前来源内容版本首次获取时间，ISO 8601 UTC 字符串；内容不变时保留             |
 
 | `coverage` 字段                         | 含义                                                                                       |
 | --------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `countries`                             | 国家／地区文字条目数，对应 `countries.length`                                              |
 | `phoneRegions`                          | 电话地区条目数，对应 `phoneRegions.length`                                                 |
+| `timeZoneRegions`                       | IANA 时区表覆盖的国家／地区代码数                                                          |
+| `timeZones`                             | 去重后的 IANA 时区 ID 数                                                                   |
+| `countriesWithoutTimeZones`             | 国家／地区名录中没有 IANA 时区映射的代码                                                   |
 | `subdivisions`                          | 去重后的全球一级行政区文字条目数，对应 `subdivisions.length`                               |
 | `countriesWithoutWorldGeometry`         | 未在 `world` 总览中找到独立国家代码要素的国家／地区代码；不表示独立轮廓地图也一定缺失      |
 | `subdivisionsWithoutChineseTranslation` | 无上游中文翻译的一级行政区代码，对应 `chineseName === null`                                |
@@ -580,3 +636,13 @@ export interface DataManifest {
 | `childMapIds`        | 下级要素中可继续打开的已打包地图 ID                                                                         |
 
 每次更新的检查日志 `.cache/update-report.json` 属于开发工具输出，不随 npm 包发布，不属于上述对外数据接口。数据来源、更新与第三方使用条款见[数据来源与许可](README.zh.md)。
+
+## 时区边界清单
+
+时区边界为全球展示而简化，部分区域可重叠。发布版本、输入哈希和 GeoJSON 哈希可通过 `@idux/geo-areas/timezones/manifest` 查询。IANA 地区到时区的映射及 CLDR 名称由 `@idux/geo-areas/manifest` 追踪。
+
+```ts
+import boundary from '@idux/geo-areas/timezones/manifest' with { type: 'json' }
+
+console.log(boundary.release, boundary.geojsonSha256)
+```

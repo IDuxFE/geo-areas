@@ -1,0 +1,28 @@
+diff --git a/scroll/index.js b/scroll/index.js
+index 8fcc75ae7989bb8374282b1590f22a0937547355..d7dd45749f40c404027f0025a1848c115e0c45a0 100644
+--- a/scroll/index.js
++++ b/scroll/index.js
+@@ -1454,10 +1454,12 @@ function useScrollTo(props, holderRef, getKey, getRowHeight, getColWidth, syncSc
+       if (align) {
+         Logger.warn("cdk/scroll", "scrollTo option `align` is deprecated, use verticalAlign instead");
+       }
+-      const { rowIndex, colIndex } = calcScrollIndex(option, props.dataSource, getKey.value);
++      const dataSource = props.dataSource;
++      const { rowIndex, colIndex } = calcScrollIndex(option, dataSource, getKey.value);
+       const _syncScroll = (times, verticalAlign2, horizontalAlign2) => {
+         const holderElement = holderRef.value;
+-        if (times < 0 || !holderElement) {
++        // Filtering can replace the rows while a scroll retry is queued.
++        if (times < 0 || !holderElement || dataSource !== props.dataSource) {
+           return;
+         }
+         const height = holderElement.clientHeight;
+@@ -1466,7 +1468,7 @@ function useScrollTo(props, holderRef, getKey, getRowHeight, getColWidth, syncSc
+         let targetHorizontalAlign;
+         if (height > 0 && width > 0) {
+           const { itemTop, itemBottom, itemLeft, itemRight } = calcScrollToState(
+-            props.dataSource,
++            dataSource,
+             rowIndex,
+             colIndex,
+             getKey.value,

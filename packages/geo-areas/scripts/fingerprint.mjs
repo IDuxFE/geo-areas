@@ -17,7 +17,15 @@ export async function dataFingerprint(content, directory) {
     }
   }
   await visit('generated')
-  await visit('data')
+  await visit('data/loaders')
+  await visit('data/maps')
+  const regions = 'data/timezone-regions.json'
+  files.push([
+    regions,
+    createHash('sha256')
+      .update(await readFile(join(directory, regions)))
+      .digest('hex'),
+  ])
   return createHash('sha256')
     .update(
       JSON.stringify({

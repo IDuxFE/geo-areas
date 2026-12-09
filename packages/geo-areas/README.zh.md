@@ -14,6 +14,7 @@
 | -------------- | ---------------------------------------------- | ---------------------------------------------------------------------- |
 | 国家与地区     | 国家选择、代码查询、按洲分组的选项             | `getCountry`、`getCountryOptions`、`getGroupedCountryOptions`          |
 | 国际电话呼叫码 | 电话地区选择、共享呼叫码反查                   | `getPhoneOptions`、`getGroupedPhoneOptions`、`getRegionsByCallingCode` |
+| 时区           | 查询 IANA 时区及显示名称，或加载全球时区边界   | `getTimeZones`、`getTimeZoneName`、`loadTimeZoneGeoJSON`               |
 | 中国行政区划   | 省 → 市 → 区县级联选择、adcode 查询            | `getChinaAreaOptions`、`getChinaArea`、`chinaAreaTree`                 |
 | 全球一级行政区 | 州、省及同级行政区选择                         | `getSubdivisions`                                                      |
 | GeoJSON 边界   | 世界与区域地图展示，在有边界数据的地区逐级下钻 | `loadGeoJSON`、`hasGeoJSON`、`availableMaps`                           |
@@ -69,6 +70,24 @@ const regions = getRegionsByCallingCode('+1')
 ```
 
 需要按洲分组时使用 `getGroupedPhoneOptions()`。这些接口提供参考元数据，电话号码解析与有效性校验需使用专门的电话处理库。
+
+### 按国家／地区查时区
+
+```ts
+import { getTimeZones } from '@idux/geo-areas/timezones'
+
+getTimeZones('CN') // ['Asia/Shanghai', 'Asia/Urumqi']
+```
+
+### 加载时区边界
+
+加载全球陆地和海洋时区边界。每个区域的 `properties.tzid` 是 IANA 时区 ID。
+
+```ts
+import { loadTimeZoneGeoJSON } from '@idux/geo-areas/timezones'
+
+const boundaries = await loadTimeZoneGeoJSON()
+```
 
 ### 中国省市区级联选择
 
@@ -145,20 +164,26 @@ chart.setOption({ geo: { map: 'world', roam: true } })
 
 代码采用 MIT；第三方数据保留各自条款，不受本项目 MIT 声明覆盖。下表链接提供上游来源与随包保留的许可证原文。
 
-| 来源                                                                                                       | 数据用途                                  | 许可／声明                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| [Unicode CLDR](https://github.com/unicode-org/cldr-json)                                                   | 国家名称、代码映射与洲归属                | [CLDR core](licenses/unicode-cldr-core.txt) / [localenames](licenses/unicode-cldr-localenames.txt)           |
-| [i18n-iso-countries](https://github.com/michaelwittig/node-i18n-iso-countries)                             | ISO 国家条目筛选                          | [MIT](licenses/i18n-iso-countries.txt)                                                                       |
-| [Vant area-data](https://github.com/vant-ui/vant/tree/main/packages/vant-area-data)                        | 中国省市区层级                            | [MIT](licenses/vant-area-data.txt)                                                                           |
-| [Google libphonenumber](https://github.com/google/libphonenumber)                                          | 电话元数据，经 libphonenumber-js 发布     | [Apache-2.0](licenses/google-libphonenumber-Apache-2.0.txt)                                                  |
-| [libphonenumber-js](https://github.com/catamphetamine/libphonenumber-js)                                   | 生成国际电话呼叫码                        | [MIT](licenses/libphonenumber-js.txt)                                                                        |
-| [Apache ECharts 仓库测试数据](https://github.com/apache/echarts/blob/master/test/data/map/json/world.json) | 全球总览 world                            | [Apache-2.0](licenses/echarts-world-Apache-2.0.txt) / [NOTICE](licenses/echarts-world-NOTICE.txt)            |
-| [Apache ECharts 3.8.5](https://raw.githubusercontent.com/apache/echarts/3.8.5/map/json/china.json)         | 中国省级总览 CN-provinces，解码为 GeoJSON | [BSD-3-Clause](licenses/echarts-3.8.5-BSD-3-Clause.txt)                                                      |
-| [Natural Earth](https://github.com/nvkelso/natural-earth-vector)                                           | 独立国家轮廓与海外一级行政区              | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/)                                        |
-| [pinyin-pro](https://github.com/zh-lx/pinyin-pro)                                                          | 中国名称拼音转写，非官方译名              | [MIT](licenses/pinyin-pro.txt)                                                                               |
-| [DataV GeoAtlas](https://datav.aliyun.com/portal/school/atlas/area_selector)                               | 中国行政中心与边界                        | [使用前请自行查阅上游使用条款](https://help.aliyun.com/zh/datav/datav-6-0/user-guide/datav-geoatlas-widget/) |
+包内的时区简体中文城市名和别名通过 `pnpm update:data` 从 [Unicode CLDR](https://github.com/unicode-org/cldr-json) 同步，采用 [Unicode License V3](https://www.unicode.org/license.txt)。来源版本、URL 和哈希记录在数据 manifest 中。
+
+| 来源                                                                                                                                                    | 数据用途                                  | 许可／声明                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [Unicode CLDR](https://github.com/unicode-org/cldr-json)                                                                                                | 国家名称、代码映射与洲归属                | [CLDR core](licenses/unicode-cldr-core.txt) / [localenames](licenses/unicode-cldr-localenames.txt)           |
+| [i18n-iso-countries](https://github.com/michaelwittig/node-i18n-iso-countries)                                                                          | ISO 国家条目筛选                          | [MIT](licenses/i18n-iso-countries.txt)                                                                       |
+| [Vant area-data](https://github.com/vant-ui/vant/tree/main/packages/vant-area-data)                                                                     | 中国省市区层级                            | [MIT](licenses/vant-area-data.txt)                                                                           |
+| [Google libphonenumber](https://github.com/google/libphonenumber)                                                                                       | 电话元数据，经 libphonenumber-js 发布     | [Apache-2.0](licenses/google-libphonenumber-Apache-2.0.txt)                                                  |
+| [libphonenumber-js](https://github.com/catamphetamine/libphonenumber-js)                                                                                | 生成国际电话呼叫码                        | [MIT](licenses/libphonenumber-js.txt)                                                                        |
+| [IANA tzdb `zone1970.tab`](https://data.iana.org/time-zones/tzdb/zone1970.tab)                                                                          | 国家／地区代码到 IANA 时区 ID 的映射      | [公有领域](licenses/iana-tzdb.txt)                                                                           |
+| [Timezone Boundary Builder](https://github.com/evansiroky/timezone-boundary-builder)，© [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) | 简化后的陆地及海洋时区边界                | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)                                                   |
+| [Apache ECharts 仓库测试数据](https://github.com/apache/echarts/blob/master/test/data/map/json/world.json)                                              | 全球总览 world                            | [Apache-2.0](licenses/echarts-world-Apache-2.0.txt) / [NOTICE](licenses/echarts-world-NOTICE.txt)            |
+| [Apache ECharts 3.8.5](https://raw.githubusercontent.com/apache/echarts/3.8.5/map/json/china.json)                                                      | 中国省级总览 CN-provinces，解码为 GeoJSON | [BSD-3-Clause](licenses/echarts-3.8.5-BSD-3-Clause.txt)                                                      |
+| [Natural Earth](https://github.com/nvkelso/natural-earth-vector)                                                                                        | 独立国家轮廓与海外一级行政区              | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/)                                        |
+| [pinyin-pro](https://github.com/zh-lx/pinyin-pro)                                                                                                       | 中国名称拼音转写，非官方译名              | [MIT](licenses/pinyin-pro.txt)                                                                               |
+| [DataV GeoAtlas](https://datav.aliyun.com/portal/school/atlas/area_selector)                                                                            | 中国行政中心与边界                        | [使用前请自行查阅上游使用条款](https://help.aliyun.com/zh/datav/datav-6-0/user-guide/datav-geoatlas-widget/) |
 
 数据由上游维护，本项目自动获取、转换和校验，保留上游几何并规范化标识与双语名称，不维护手写数据表。来源 URL、版本、哈希和覆盖缺口见随包 manifest。
+
+时区边界为全球展示而简化，部分区域可重叠。发布版本、输入哈希和 GeoJSON 哈希可通过 `@idux/geo-areas/timezones/manifest` 查询。IANA 地区到时区的映射及 CLDR 名称由 `@idux/geo-areas/manifest` 追踪。
 
 ## 世界地图来源
 

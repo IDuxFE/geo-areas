@@ -5,13 +5,22 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { acquireUpdateLock, installSnapshot } from '../scripts/snapshot.mjs'
 
-const entries = ['generated', 'data', 'data-manifest.json', 'CHINA_MAP_COVERAGE.md', 'licenses']
-const target = (name) => (['generated', 'data'].includes(name) ? `src/${name}` : name)
+const entries = [
+  'generated',
+  'data/loaders',
+  'data/maps',
+  'data/timezone-regions.json',
+  'data-manifest.json',
+  'CHINA_MAP_COVERAGE.md',
+  'licenses',
+]
+const target = (name) => (name === 'generated' || name.startsWith('data/') ? `src/${name}` : name)
 async function fixture(existing = true) {
   const root = await mkdtemp(join(tmpdir(), 'geo-snapshot-'))
-  await mkdir(join(root, 'src'))
+  await mkdir(join(root, 'src/data'), { recursive: true })
+  await writeFile(join(root, 'src/data/timezone-maps'), 'independent map')
   const stage = join(root, 'stage')
-  await mkdir(stage)
+  await mkdir(join(stage, 'data'), { recursive: true })
   for (const name of entries) {
     await writeFile(join(stage, name), `new:${name}`)
     if (existing) await writeFile(join(root, target(name)), `old:${name}`)
@@ -25,6 +34,7 @@ for (const existing of [true, false]) {
       await installSnapshot(stage, root)
       for (const name of entries)
         assert.equal(await readFile(join(root, target(name)), 'utf8'), `new:${name}`)
+      assert.equal(await readFile(join(root, 'src/data/timezone-maps'), 'utf8'), 'independent map')
       assert.ok(!(await readdir(root)).some((name) => name.startsWith('.update-')))
     } finally {
       await rm(root, { recursive: true, force: true })
@@ -50,6 +60,7 @@ for (let failAt = 1; failAt <= entries.length * 2; failAt++) {
       )
       for (const name of entries)
         assert.equal(await readFile(join(root, target(name)), 'utf8'), `old:${name}`)
+      assert.equal(await readFile(join(root, 'src/data/timezone-maps'), 'utf8'), 'independent map')
       assert.ok(!(await readdir(root)).some((name) => name.startsWith('.update-')))
     } finally {
       await rm(root, { recursive: true, force: true })
@@ -73,8 +84,8 @@ test('failed rollback retains recoverable originals and reports their location',
         error.code === 'SNAPSHOT_RECOVERY_REQUIRED' && /recover original files/.test(error.message),
     )
     assert.equal(
-      await readFile(join(root, `.update-backup-${process.pid}`, 'data'), 'utf8'),
-      'old:data',
+      await readFile(join(root, `.update-backup-${process.pid}`, 'loaders'), 'utf8'),
+      'old:data/loaders',
     )
   } finally {
     await rm(root, { recursive: true, force: true })
@@ -111,8 +122,8 @@ test('backup cleanup failure keeps the complete new snapshot and requests recove
     for (const name of entries)
       assert.equal(await readFile(join(root, target(name)), 'utf8'), `new:${name}`)
     assert.equal(
-      await readFile(join(root, `.update-backup-${process.pid}`, 'data'), 'utf8'),
-      'old:data',
+      await readFile(join(root, `.update-backup-${process.pid}`, 'loaders'), 'utf8'),
+      'old:data/loaders',
     )
   } finally {
     await rm(root, { recursive: true, force: true })

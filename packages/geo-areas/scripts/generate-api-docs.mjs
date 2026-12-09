@@ -9,6 +9,7 @@ const chapters = [
   '0-guide/reference/API',
   'examples/countries/API',
   'examples/phone/API',
+  'examples/timezones/API',
   'examples/china/API',
   'examples/maps/API',
   '0-guide/reference/Manifest',

@@ -14,6 +14,7 @@ Use the data with your own UI or mapping library. The package is framework-indep
 | ------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Countries and regions           | Country selectors, code lookup and options grouped by continent         | `getCountry`, `getCountryOptions`, `getGroupedCountryOptions`          |
 | International calling codes     | Telephone region selectors and calling-code lookup                      | `getPhoneOptions`, `getGroupedPhoneOptions`, `getRegionsByCallingCode` |
+| Time zones                      | Look up IANA zones and display names, or load global boundaries         | `getTimeZones`, `getTimeZoneName`, `loadTimeZoneGeoJSON`               |
 | China administrative divisions  | Province → city → district cascaders and adcode lookup                  | `getChinaAreaOptions`, `getChinaArea`, `chinaAreaTree`                 |
 | Global first-level subdivisions | State, province and equivalent administrative selectors                 | `getSubdivisions`                                                      |
 | GeoJSON boundaries              | World and regional maps, with drill-down where boundaries are available | `loadGeoJSON`, `hasGeoJSON`, `availableMaps`                           |
@@ -69,6 +70,24 @@ const regions = getRegionsByCallingCode('+1')
 ```
 
 For grouped selectors, use `getGroupedPhoneOptions()`. These APIs provide reference metadata; use a telephone-number library when you need number parsing or validation.
+
+### Time zones by country or territory
+
+```ts
+import { getTimeZones } from '@idux/geo-areas/timezones'
+
+getTimeZones('CN') // ['Asia/Shanghai', 'Asia/Urumqi']
+```
+
+### Load time zone boundaries
+
+Load global boundaries for land and ocean time zones. Each region has an IANA time zone ID in `properties.tzid`.
+
+```ts
+import { loadTimeZoneGeoJSON } from '@idux/geo-areas/timezones'
+
+const boundaries = await loadTimeZoneGeoJSON()
+```
 
 ### China province, city and district selectors
 
@@ -145,20 +164,26 @@ For complete types, subpath exports and error behavior, see the [API reference](
 
 Code is MIT licensed; third-party data retains its own terms. Links below identify upstream sources and the license texts retained in the package.
 
-| Source                                                                                                             | Data use                                              | License / notice                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| [Unicode CLDR](https://github.com/unicode-org/cldr-json)                                                           | Country names, code mappings and continent membership | [CLDR core](licenses/unicode-cldr-core.txt) / [localenames](licenses/unicode-cldr-localenames.txt)               |
-| [i18n-iso-countries](https://github.com/michaelwittig/node-i18n-iso-countries)                                     | ISO country entries                                   | [MIT](licenses/i18n-iso-countries.txt)                                                                           |
-| [Vant area-data](https://github.com/vant-ui/vant/tree/main/packages/vant-area-data)                                | China administrative hierarchy                        | [MIT](licenses/vant-area-data.txt)                                                                               |
-| [Google libphonenumber](https://github.com/google/libphonenumber)                                                  | Phone metadata via libphonenumber-js                  | [Apache-2.0](licenses/google-libphonenumber-Apache-2.0.txt)                                                      |
-| [libphonenumber-js](https://github.com/catamphetamine/libphonenumber-js)                                           | Calling-code generation                               | [MIT](licenses/libphonenumber-js.txt)                                                                            |
-| [Apache ECharts repository test data](https://github.com/apache/echarts/blob/master/test/data/map/json/world.json) | World overview                                        | [Apache-2.0](licenses/echarts-world-Apache-2.0.txt) / [NOTICE](licenses/echarts-world-NOTICE.txt)                |
-| [Apache ECharts 3.8.5](https://raw.githubusercontent.com/apache/echarts/3.8.5/map/json/china.json)                 | CN-provinces overview, decoded to GeoJSON             | [BSD-3-Clause](licenses/echarts-3.8.5-BSD-3-Clause.txt)                                                          |
-| [Natural Earth](https://github.com/nvkelso/natural-earth-vector)                                                   | Country outlines and non-China subdivisions           | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/)                                            |
-| [pinyin-pro](https://github.com/zh-lx/pinyin-pro)                                                                  | Pinyin fallback, not official translations            | [MIT](licenses/pinyin-pro.txt)                                                                                   |
-| [DataV GeoAtlas](https://datav.aliyun.com/portal/school/atlas/area_selector)                                       | China administrative centers and boundaries           | [Review upstream terms before use](https://help.aliyun.com/zh/datav/datav-6-0/user-guide/datav-geoatlas-widget/) |
+The package ships Simplified Chinese time zone city names and aliases from [Unicode CLDR](https://github.com/unicode-org/cldr-json) under the [Unicode License V3](https://www.unicode.org/license.txt). Run `pnpm update:data` to sync the data. The data manifest records the version, URLs, and hashes.
 
-Upstream projects maintain the data. This project acquires, transforms and validates it, preserving upstream geometry while normalizing identifiers and bilingual names. No handwritten data tables are maintained. The packaged manifest records source URLs, versions, hashes and coverage gaps.
+| Source                                                                                                                                                        | Data use                                              | License / notice                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| [Unicode CLDR](https://github.com/unicode-org/cldr-json)                                                                                                      | Country names, code mappings and continent membership | [CLDR core](licenses/unicode-cldr-core.txt) / [localenames](licenses/unicode-cldr-localenames.txt)               |
+| [i18n-iso-countries](https://github.com/michaelwittig/node-i18n-iso-countries)                                                                                | ISO country entries                                   | [MIT](licenses/i18n-iso-countries.txt)                                                                           |
+| [Vant area-data](https://github.com/vant-ui/vant/tree/main/packages/vant-area-data)                                                                           | China administrative hierarchy                        | [MIT](licenses/vant-area-data.txt)                                                                               |
+| [Google libphonenumber](https://github.com/google/libphonenumber)                                                                                             | Phone metadata via libphonenumber-js                  | [Apache-2.0](licenses/google-libphonenumber-Apache-2.0.txt)                                                      |
+| [libphonenumber-js](https://github.com/catamphetamine/libphonenumber-js)                                                                                      | Calling-code generation                               | [MIT](licenses/libphonenumber-js.txt)                                                                            |
+| [IANA tzdb `zone1970.tab`](https://data.iana.org/time-zones/tzdb/zone1970.tab)                                                                                | IANA time zone IDs by country or territory code       | [Public domain](licenses/iana-tzdb.txt)                                                                          |
+| [Timezone Boundary Builder](https://github.com/evansiroky/timezone-boundary-builder), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | Simplified land and ocean time zone boundaries        | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)                                                       |
+| [Apache ECharts repository test data](https://github.com/apache/echarts/blob/master/test/data/map/json/world.json)                                            | World overview                                        | [Apache-2.0](licenses/echarts-world-Apache-2.0.txt) / [NOTICE](licenses/echarts-world-NOTICE.txt)                |
+| [Apache ECharts 3.8.5](https://raw.githubusercontent.com/apache/echarts/3.8.5/map/json/china.json)                                                            | CN-provinces overview, decoded to GeoJSON             | [BSD-3-Clause](licenses/echarts-3.8.5-BSD-3-Clause.txt)                                                          |
+| [Natural Earth](https://github.com/nvkelso/natural-earth-vector)                                                                                              | Country outlines and non-China subdivisions           | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/)                                            |
+| [pinyin-pro](https://github.com/zh-lx/pinyin-pro)                                                                                                             | Pinyin fallback, not official translations            | [MIT](licenses/pinyin-pro.txt)                                                                                   |
+| [DataV GeoAtlas](https://datav.aliyun.com/portal/school/atlas/area_selector)                                                                                  | China administrative centers and boundaries           | [Review upstream terms before use](https://help.aliyun.com/zh/datav/datav-6-0/user-guide/datav-geoatlas-widget/) |
+
+Upstream projects maintain the data. This project acquires, transforms and validates it, normalizing identifiers and bilingual names and documenting changes to geometry below. No handwritten data tables are maintained. The packaged manifest records source URLs, versions, hashes and coverage gaps.
+
+Time zone boundaries are simplified for world-scale display and can overlap. Their release, input hashes, and GeoJSON digest are available through `@idux/geo-areas/timezones/manifest`. The IANA region-to-zone mapping and CLDR labels are tracked by `@idux/geo-areas/manifest`.
 
 ## World map source
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile, rm } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
+import { timeZoneSource } from '../scripts/timezones.mjs'
 
 for (const mode of ['network', 'http', 'json'])
   test(`${mode} failure reports every source and preserves snapshots`, async () => {
@@ -16,6 +17,8 @@ for (const mode of ['network', 'http', 'json'])
       'data-manifest.json',
       'CHINA_MAP_COVERAGE.md',
       'src/generated/china.ts',
+      'src/data/timezone-regions.json',
+      'src/generated/timezone-names.ts',
       'src/data/maps/100000.json',
     ]
     const hashes = async () =>
@@ -47,12 +50,16 @@ for (const mode of ['network', 'http', 'json'])
       )
       const report = JSON.parse(await readFile('.cache/update-report.json', 'utf8'))
       assert.equal(report.status, 'failed')
-      assert.equal(report.requestFailures.length, 21)
-      assert.equal(new Set(report.requestFailures.map((failure) => failure.url)).size, 7)
-      assert.ok(report.requestFailures.every((failure) => expectedError.test(failure.error)))
+      assert.equal(report.requestFailures.length, 30)
+      assert.equal(new Set(report.requestFailures.map((failure) => failure.url)).size, 10)
+      const timezoneFailures = report.requestFailures.filter(({ url }) => url === timeZoneSource)
+      assert.equal(timezoneFailures.length, 3)
+      const timezoneError = mode === 'json' ? /Invalid tzdb entry/ : expectedError
+      for (const { url, error } of report.requestFailures)
+        assert.match(error, url === timeZoneSource ? timezoneError : expectedError)
       if (mode === 'http')
         assert.ok(report.requestFailures.every((failure) => failure.status === 404))
-      assert.equal(report.details.errors.length, 6)
+      assert.equal(report.details.errors.length, 9)
       assert.equal(report.sourceFallbacks.length, 1)
       assert.equal(report.sourceFallbacks[0].status, 'failed')
       assert.match(report.sourceFallbacks[0].to, /100000\.json$/)

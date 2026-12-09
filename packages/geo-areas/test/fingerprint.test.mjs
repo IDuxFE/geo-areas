@@ -14,9 +14,11 @@ test('data identity includes transformed names and geometry but excludes retriev
   }
   try {
     await mkdir(join(directory, 'generated'))
-    await mkdir(join(directory, 'data'))
+    await mkdir(join(directory, 'data/loaders'), { recursive: true })
+    await mkdir(join(directory, 'data/maps'))
+    await writeFile(join(directory, 'data/timezone-regions.json'), '{}')
     await writeFile(join(directory, 'generated/countries.ts'), 'English name v1')
-    await writeFile(join(directory, 'data/world.json'), '{"coordinates":[1,2]}')
+    await writeFile(join(directory, 'data/maps/world.json'), '{"coordinates":[1,2]}')
     const original = await dataFingerprint(content, directory)
     assert.equal(
       await dataFingerprint(
@@ -31,10 +33,12 @@ test('data identity includes transformed names and geometry but excludes retriev
     await writeFile(join(directory, 'generated/countries.ts'), 'English name v2')
     assert.notEqual(await dataFingerprint(content, directory), original)
     await writeFile(join(directory, 'generated/countries.ts'), 'English name v1')
-    await writeFile(join(directory, 'data/world.json'), '{"coordinates":[3,4]}')
+    await writeFile(join(directory, 'data/maps/world.json'), '{"coordinates":[3,4]}')
     assert.notEqual(await dataFingerprint(content, directory), original)
-    await writeFile(join(directory, 'data/world.json'), '{"coordinates":[1,2]}')
+    await writeFile(join(directory, 'data/maps/world.json'), '{"coordinates":[1,2]}')
     assert.equal(await dataFingerprint(content, directory), original)
+    await writeFile(join(directory, 'data/timezone-regions.json'), '{"CN":["Asia/Shanghai"]}')
+    assert.notEqual(await dataFingerprint(content, directory), original)
   } finally {
     await rm(directory, { recursive: true, force: true })
   }

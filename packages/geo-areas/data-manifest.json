@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "packages": {
     "@vant/area-data": "2.2.0",
     "i18n-iso-countries": "7.14.0",
@@ -11,6 +11,11 @@
   "icu": "78.3",
   "cldr": "48.0",
   "sources": [
+    {
+      "url": "https://data.iana.org/time-zones/tzdb/zone1970.tab",
+      "sha256": "5f23781702bf51408ff1581daa109ab3b9257fb433b1554e579d92172892c0cf",
+      "firstRetrievedAt": "2026-12-07T03:16:00.593Z"
+    },
     {
       "url": "https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json",
       "sha256": "99adfeded5223848bbe37a0a12f8023e11ee12161c7800521c27db42fdeac275",
@@ -2025,11 +2030,27 @@
       "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_1_states_provinces.geojson",
       "sha256": "69a0e06e640b2d505858ae1cb63034e4677f3000b35a98e16312932b98c426b9",
       "firstRetrievedAt": "2026-11-23T12:11:50.793Z"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-bcp47/bcp47/timezone.json",
+      "sha256": "e9ba00dc084c02f427660e5009724159478efac4e1663d2d0cacab17d733a7af",
+      "firstRetrievedAt": "2026-12-07T08:32:58.887Z"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-dates-full/main/zh/timeZoneNames.json",
+      "sha256": "188d1a1070c6b96b856cbfbfaa695766e550e526f93f2c5374eb355feda99771",
+      "firstRetrievedAt": "2026-12-07T08:32:58.869Z"
     }
   ],
   "coverage": {
     "countries": 249,
     "phoneRegions": 245,
+    "timeZoneRegions": 247,
+    "timeZones": 312,
+    "countriesWithoutTimeZones": [
+      "BV",
+      "HM"
+    ],
     "subdivisions": 4490,
     "countriesWithoutWorldGeometry": [
       "AI",
@@ -12574,6 +12595,6 @@
     ],
     "chinaMapsWithFullErrors": []
   },
-  "fingerprint": "ee99cfa3f514e78bd39a970577290ce61549f57472ed74a1736952a50996a142",
-  "updatedAt": "2026-12-06T23:04:35.926Z"
+  "fingerprint": "68114133fc4d6ec57f5efe30f8fcb426b58cf95cd388086525e4653524bfbd24",
+  "updatedAt": "2026-12-09T14:26:40.624Z"
 }

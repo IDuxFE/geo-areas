@@ -23,10 +23,13 @@ test('browser bundlers split map assets and bundled ESM runs in Node', async () 
     )
     assert.ok(entry, 'consumer entry exists')
     assert.ok(entry[1].bytes < 100000, 'initial loader excludes geometry data')
-    assert.ok(
-      Object.values(result.metafile.outputs).some((o) => o.entryPoint?.endsWith('/world.geo.js')),
-      'world map is a separate chunk',
-    )
+    const chunks = Object.values(result.metafile.outputs)
+    for (const asset of ['world.geo.js', 'world-timezones.geo.js']) {
+      assert.ok(
+        chunks.some((chunk) => chunk.entryPoint?.endsWith(`/${asset}`)),
+        `${asset} is a separate chunk`,
+      )
+    }
     execFileSync(process.execPath, [entry[0]], { stdio: 'pipe' })
   } finally {
     await rm(outdir, { recursive: true, force: true })

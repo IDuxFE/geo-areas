@@ -9,6 +9,7 @@
     "check": "pnpm build && pnpm test && pnpm test:types",
     "test:types": "tsc -p test/tsconfig.json",
     "prepack": "pnpm check",
+    "update:timezones": "node scripts/update-timezone-maps.mjs",
     "update:data": "node scripts/update.mjs",
     "audit:data": "node scripts/audit.mjs",
     "test:coverage": "node scripts/prepare-coverage.mjs && c8 --check-coverage --lines=95 --statements=95 --functions=90 --branches=85 --all --include=\"src/*.ts\" --include=\"dist/*.js\" --exclude=\"src/types.ts\" --exclude=\"**/*.d.ts\" --exclude=\"dist/types.js\" --exclude=\"scripts/prepare-coverage.mjs\" --exclude=\"scripts/build.mjs\" --exclude=\"scripts/pack-for-ci.mjs\" --exclude=\"scripts/sync-docs.mjs\" --include=\"scripts/*.mjs\" --reporter=text --reporter=lcov --reporter=json-summary node --test test/*.test.mjs",
@@ -70,6 +71,14 @@
     "./phone": {
       "types": "./dist/phone.d.ts",
       "import": "./dist/phone.js"
+    },
+    "./timezones": {
+      "types": "./dist/timezones.d.ts",
+      "import": "./dist/timezones.js"
+    },
+    "./timezones/manifest": {
+      "types": "./dist/data/timezone-maps/world-timezones.source.d.ts",
+      "default": "./dist/data/timezone-maps/world-timezones.source.json"
     },
     "./china": {
       "types": "./dist/china.d.ts",

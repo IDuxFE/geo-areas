@@ -55,6 +55,9 @@ export interface DataManifest {
   coverage: {
     countries: number
     phoneRegions: number
+    timeZoneRegions: number
+    timeZones: number
+    countriesWithoutTimeZones: string[]
     subdivisions: number
     countriesWithoutWorldGeometry: string[]
     subdivisionsWithoutChineseTranslation: string[]
@@ -75,22 +78,25 @@ export interface DataManifest {
 
 以上字段均为必填；缺口数组为空表示当前统计中没有对应缺口。
 
-| 字段                         | 含义                                                                                      |
-| ---------------------------- | ----------------------------------------------------------------------------------------- |
-| `schemaVersion`              | manifest 结构版本，当前生成格式为 `3`；消费者应按版本解释字段                             |
-| `updatedAt`                  | 当前整体数据版本的生成时间，ISO 8601 UTC 字符串；不是最近一次检查时间                     |
-| `fingerprint`                | 来源元数据及生成数据文件内容的 SHA-256 指纹；转换结果变化会改变指纹，获取／检查时间不参与 |
-| `packages`                   | 参与数据生成的依赖包名称到版本号的映射，不是全部运行时依赖清单                            |
-| `icu` / `cldr`               | 生成环境的 ICU／CLDR 版本字符串；npm 数据包版本另见 `packages`                            |
-| `sources`                    | 直接下载来源的快照元数据数组，不包含几何正文                                              |
-| `sources[].url`              | 来源 URL                                                                                  |
-| `sources[].sha256`           | 来源内容的 SHA-256 十六进制摘要                                                           |
-| `sources[].firstRetrievedAt` | 当前来源内容版本首次获取时间，ISO 8601 UTC 字符串；内容不变时保留                         |
+| 字段                         | 含义                                                                          |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| `schemaVersion`              | manifest 结构版本，当前生成格式为 `4`；消费者应按版本解释字段                 |
+| `updatedAt`                  | 当前整体数据版本的生成时间，ISO 8601 UTC 字符串；不是最近一次检查时间         |
+| `fingerprint`                | 此清单所列数据的来源元数据及生成文件内容的 SHA-256 指纹，获取／检查时间不参与 |
+| `packages`                   | 参与数据生成的依赖包名称到版本号的映射，不是全部运行时依赖清单                |
+| `icu` / `cldr`               | 生成环境的 ICU／CLDR 版本字符串；npm 数据包版本另见 `packages`                |
+| `sources`                    | 直接下载来源的快照元数据数组，不包含几何正文                                  |
+| `sources[].url`              | 来源 URL                                                                      |
+| `sources[].sha256`           | 来源内容的 SHA-256 十六进制摘要                                               |
+| `sources[].firstRetrievedAt` | 当前来源内容版本首次获取时间，ISO 8601 UTC 字符串；内容不变时保留             |
 
 | `coverage` 字段                         | 含义                                                                                       |
 | --------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `countries`                             | 国家／地区文字条目数，对应 `countries.length`                                              |
 | `phoneRegions`                          | 电话地区条目数，对应 `phoneRegions.length`                                                 |
+| `timeZoneRegions`                       | IANA 时区表覆盖的国家／地区代码数                                                          |
+| `timeZones`                             | 去重后的 IANA 时区 ID 数                                                                   |
+| `countriesWithoutTimeZones`             | 国家／地区名录中没有 IANA 时区映射的代码                                                   |
 | `subdivisions`                          | 去重后的全球一级行政区文字条目数，对应 `subdivisions.length`                               |
 | `countriesWithoutWorldGeometry`         | 未在 `world` 总览中找到独立国家代码要素的国家／地区代码；不表示独立轮廓地图也一定缺失      |
 | `subdivisionsWithoutChineseTranslation` | 无上游中文翻译的一级行政区代码，对应 `chineseName === null`                                |
@@ -124,3 +130,13 @@ export interface DataManifest {
 | `childMapIds`        | 下级要素中可继续打开的已打包地图 ID                                                                         |
 
 每次更新的检查日志 `.cache/update-report.json` 属于开发工具输出，不随 npm 包发布，不属于上述对外数据接口。数据来源、更新与第三方使用条款见[数据来源与许可](https://github.com/IDuxFE/geo-areas/blob/main/packages/geo-areas/README.zh.md)。
+
+## 时区边界清单
+
+时区边界为全球展示而简化，部分区域可重叠。发布版本、输入哈希和 GeoJSON 哈希可通过 `@idux/geo-areas/timezones/manifest` 查询。IANA 地区到时区的映射及 CLDR 名称由 `@idux/geo-areas/manifest` 追踪。
+
+```ts
+import boundary from '@idux/geo-areas/timezones/manifest' with { type: 'json' }
+
+console.log(boundary.release, boundary.geojsonSha256)
+```

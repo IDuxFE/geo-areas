@@ -259,7 +259,7 @@ chart.on('click', { componentType: 'geo' }, ({ name }) => {
 })
 ```
 
-The boundaries come from [Timezone Boundary Builder](https://github.com/evansiroky/timezone-boundary-builder) and OpenStreetMap contributors and are distributed under the [ODbL 1.0](https://github.com/evansiroky/timezone-boundary-builder/blob/2026f/DATA_LICENSE).
+The boundaries come from [Timezone Boundary Builder](https://github.com/evansiroky/timezone-boundary-builder) and OpenStreetMap contributors and are distributed under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Chinese administrative divisions
 

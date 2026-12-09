@@ -242,9 +242,7 @@ onBeforeUnmount(() => {
     <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
     <a href="https://github.com/evansiroky/timezone-boundary-builder">Timezone Boundary Builder</a>
     <a href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth</a>
-    <a href="https://github.com/evansiroky/timezone-boundary-builder/blob/2026f/DATA_LICENSE"
-      >ODbL 1.0</a
-    >
+    <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>
   </IxSpace>
 </template>
 

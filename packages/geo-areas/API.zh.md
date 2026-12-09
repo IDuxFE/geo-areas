@@ -312,7 +312,7 @@ chart.on('click', { componentType: 'geo' }, ({ name }) => {
 })
 ```
 
-边界数据来自 [Timezone Boundary Builder](https://github.com/evansiroky/timezone-boundary-builder) 和 OpenStreetMap 贡献者，按 [ODbL 1.0](https://github.com/evansiroky/timezone-boundary-builder/blob/2026f/DATA_LICENSE) 分发。
+边界数据来自 [Timezone Boundary Builder](https://github.com/evansiroky/timezone-boundary-builder) 和 OpenStreetMap 贡献者，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 分发。
 
 ## 中国行政区划
 

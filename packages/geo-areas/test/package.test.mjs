@@ -13,11 +13,12 @@ test('the packed package has usable documentation and loads maps outside the wor
   const directory = await mkdtemp(join(tmpdir(), 'geo areas-package-'))
   try {
     const archive = join(directory, 'package.tgz')
-    // Run the lifecycle's CLI through Node so Windows shims and spaces need no shell.
-    const pnpm = process.env.npm_execpath
+    // Invoke JavaScript launchers through Node and standalone pnpm binaries directly.
+    const pnpm = process.env.npm_execpath ?? 'pnpm'
+    const isScript = /\.[cm]?js$/i.test(pnpm)
     execFileSync(
-      pnpm ? process.execPath : 'pnpm',
-      [...(pnpm ? [pnpm] : []), '--config.ignore-scripts=true', 'pack', '--out', archive],
+      isScript ? process.execPath : pnpm,
+      [...(isScript ? [pnpm] : []), '--config.ignore-scripts=true', 'pack', '--out', archive],
       { stdio: 'pipe' },
     )
     // Extract from inside the temp dir with a relative name: GNU tar reads a

@@ -92,8 +92,8 @@ export async function updateTimeZoneMap({
   async function download(asset) {
     const path = join(cacheDir, `${release.tag_name}-${asset.name}`)
     const sha256 = asset.digest.slice(7)
-    const cached = await readIfPresent(path)
-    if (cached && hash(cached) === sha256) return path
+    const cachedBytes = await readIfPresent(path)
+    if (cachedBytes && hash(cachedBytes) === sha256) return path
     assert.ok(!cached, `Missing cached asset or invalid checksum: ${path}`)
     const response = await request(asset.url, 'application/octet-stream')
     const bytes = Buffer.from(await response.arrayBuffer())
@@ -177,13 +177,11 @@ export async function updateTimeZoneMap({
   return { release: source.release, changed: true }
 }
 
-async function main() {
-  const args = process.argv.slice(2)
+export async function runTimeZoneMapUpdate(root, args) {
   assert.ok(
     args.length === 0 || (args.length === 1 && args[0] === '--cached'),
     'Usage: update:timezones [--cached]',
   )
-  const root = fileURLToPath(new URL('..', import.meta.url))
   const cacheDir = join(root, '.cache')
   await mkdir(cacheDir, { recursive: true })
   const reportPath = join(cacheDir, 'timezone-map-update-report.json')
@@ -241,4 +239,6 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main()
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await runTimeZoneMapUpdate(fileURLToPath(new URL('..', import.meta.url)), process.argv.slice(2))
+}

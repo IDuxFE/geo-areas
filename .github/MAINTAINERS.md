@@ -28,18 +28,15 @@ The site is served at <https://iduxfe.github.io/geo-areas/>. Its first deploymen
 
 ## Changesets and publishing
 
-Complete code review and commit the intended changes before preparing release notes. When a release is ready, create the Changesets together. For subsequent releases, run `pnpm version:packages` in a release branch, review the package version and CHANGELOG, and open a release PR. The first publication uses an explicitly agreed initial version and does not require a Changesets version bump. The built-in Changesets changelog generator works locally without a GitHub token.
+Release automation follows the idux-charts model: Changesets maintains a draft version PR; maintainers review and rebase merge it themselves. After successful upstream push CI, `release.yml` verifies both CI and CodeQL for that exact main SHA, then updates the release PR or publishes versions after their changesets have been consumed. Fork and PR runs cannot authorize releases. Pages remains independent.
 
-There is no automatic version-PR or npm publishing step in normal CI. The existing `publish.yml` is disabled in repository settings, and its job also requires `vars.NPM_PUBLISH_ENABLED == 'true'`. Forks cannot publish through it. No tag or npm release is created by this setup.
+`RELEASE_ENABLED=true` enables release planning and PR maintenance. `NPM_PUBLISH_ENABLED=true` additionally enables npm publishing through the `npm` environment, restricted to main. Keep publishing disabled until npm Trusted Publisher is configured for `IDuxFE/geo-areas`, workflow `release.yml`, environment `npm`. The public package already exists at version 0.1.0. Publishing uses Node 24, npm 11 and OIDC provenance, without an npm token. The previous tag-triggered `publish.yml` has been removed.
 
-Only when publication is explicitly approved:
+Version PRs reuse `DATA_UPDATE_APP_CLIENT_ID` and `DATA_UPDATE_APP_PRIVATE_KEY` with repository-scoped Contents / Pull requests write permissions so PR checks start automatically. No PAT or main bypass is needed. Versioning runs `pnpm version:release` to consume notes, update the package version / CHANGELOG and refresh the committed lockfile. Only real package changes require release notes; prepare English Changesets after reviewing the intended release content.
 
-1. Resolve documented third-party redistribution questions and confirm the intended package version.
-2. Prepare and merge a release PR. For the first publication, keep the explicitly agreed initial version; for subsequent releases, generate the version and CHANGELOG with Changesets.
-3. Confirm the npm account's `@idux` scope access. The package must exist before configuring a Trusted Publisher: arrange the first publication manually from the verified release archive. Then configure npm Trusted Publisher for owner `IDuxFE`, repository `geo-areas`, workflow `publish.yml`, environment `npm` for subsequent versions.
-4. Create the `npm` GitHub environment with appropriate deployment approval and a tag policy allowing `v*`.
-5. Enable the Publish workflow and set repository variable `NPM_PUBLISH_ENABLED=true`.
-6. For subsequent releases, push the matching `v<version>` tag only after release approval. Publishing verifies the tag/version match, requires the commit to be an ancestor of upstream main with successful push CI and CodeQL runs at that exact commit, checks the package and uses OIDC provenance. Do not trigger automated publishing for the version already published manually.
+Both write jobs share a non-cancelling lock, retain queued runs and skip superseded main commits immediately before writing. Publishing rebuilds/tests the pinned checkout and rechecks its validation after environment approval. Changesets skips versions already on npm and creates package-name version tags / GitHub Releases for newly published versions. A tag or Release failure after successful npm publishing may require manual completion at the original SHA.
+
+See the [detailed setup, activation, verification and recovery guide (Chinese)](RELEASING.zh.md). Enabling planning does not require enabling npm publishing; maintainers control the release by manually merging the version PR. Resolve third-party redistribution questions before approving a release.
 
 ## Automated data-update PRs
 

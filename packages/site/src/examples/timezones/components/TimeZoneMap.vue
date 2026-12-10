@@ -22,6 +22,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ select: [id: string] }>()
 const worldBase = 'time-zone-world-basemap'
+const chinaHighlight = 'time-zone-china-highlight'
+const chinaStandardTime = 'Asia/Shanghai'
 const groups = [{ name: 'world-time-zones-ocean' }, { name: 'world-time-zones-land' }]
 const isOceanZone = (id: string) => id.startsWith('Etc/GMT')
 const palette = computed(() => {
@@ -85,12 +87,16 @@ const groupsOfIds: string[][] = groups.map(() => [])
 let chart: EChartsType | undefined
 let observer: ResizeObserver | undefined
 let loadVersion = 0
+let hasChinaOutline = false
 
 function draw() {
   if (!chart || status.value !== 'ready') return
   const width = chart.getWidth()
   const height = chart.getHeight()
   const colors = palette.value
+  // Keep the China selection aligned with the world basemap while leaving zone hit testing intact.
+  const showChinaOutline = hasChinaOutline && props.timeZone === chinaStandardTime
+  const selectedZone = showChinaOutline ? undefined : props.timeZone
   const selectedStyle = {
     areaColor: colors.selected,
     borderColor: colors.selectedBorder,
@@ -144,18 +150,30 @@ function draw() {
           },
         },
         select: { label: { show: false }, itemStyle: selectedStyle },
-        selectedMap: Object.fromEntries(
-          groupsOfIds[index].map((id) => [id, id === props.timeZone]),
-        ),
+        selectedMap: Object.fromEntries(groupsOfIds[index].map((id) => [id, id === selectedZone])),
         regions: groupsOfIds[index].map((id) => ({
           name: id,
           itemStyle: {
             areaColor: zoneColor(id),
             ...(isOceanZone(id) ? { borderColor: colors.oceanBorder, borderWidth: 1 } : {}),
           },
-          emphasis: id === props.timeZone ? { itemStyle: selectedStyle } : undefined,
+          emphasis: id === selectedZone ? { itemStyle: selectedStyle } : undefined,
         })),
       })),
+      ...(hasChinaOutline
+        ? [
+            {
+              ...worldLayout,
+              id: chinaHighlight,
+              map: chinaHighlight,
+              nameProperty: 'countryCode',
+              show: showChinaOutline,
+              silent: true,
+              z: 3,
+              itemStyle: selectedStyle,
+            },
+          ]
+        : []),
     ],
   })
 }
@@ -176,6 +194,9 @@ async function load() {
     const [data, basemap] = await Promise.all([loadTimeZoneGeoJSON(), loadWorldBasemap()])
     if (version !== loadVersion) return
     registerMap(worldBase, basemap)
+    const china = basemap.features.find(({ properties }) => properties.countryCode === 'CN')
+    hasChinaOutline = !!china
+    if (china) registerMap(chinaHighlight, { type: 'FeatureCollection', features: [china] })
     for (const [index, { name }] of groups.entries()) {
       const features = data.features.filter(
         ({ properties: { tzid } }) => isOceanZone(tzid) === (index === 0),

@@ -1,0 +1,142 @@
+name: Release
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    name: Verify and plan release
+    if: >-
+      github.repository == 'IDuxFE/geo-areas' &&
+      github.ref == 'refs/heads/main' &&
+      vars.RELEASE_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == 'IDuxFE/geo-areas' &&
+        github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      mode: ${{ steps.plan.outputs.mode }}
+      title: ${{ steps.plan.outputs.title }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Record pinned source commit
+        id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Require successful CI and CodeQL for this main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # CodeQL may still be finishing when CI completes. Fail closed after five minutes.
+        run: |
+          for attempt in {1..20}; do
+            if node .github/scripts/verify-release.mjs; then exit 0; fi
+            if [ "$attempt" -lt 20 ]; then sleep 15; fi
+          done
+          exit 1
+      - uses: ./.github/actions/setup-release
+      - name: Plan version PR or publication
+        id: plan
+        run: node .github/scripts/plan-release.mjs
+
+  version:
+    name: Update release PR
+    needs: plan
+    if: needs.plan.outputs.mode == 'version'
+    concurrency:
+      group: release-main
+      queue: max
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release
+      - name: Check main immediately before writing
+        id: current
+        run: node .github/scripts/release-current.mjs
+      - name: Create repository-scoped App token
+        if: steps.current.outputs.current == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.DATA_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DATA_UPDATE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Restore local main at the validated commit
+        if: steps.current.outputs.current == 'true'
+        run: git checkout -B main HEAD
+      - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0; compatible with Changesets 2
+        if: steps.current.outputs.current == 'true'
+        with:
+          version: pnpm version:release
+          publish: pnpm release:publish
+          title: ${{ needs.plan.outputs.title }}
+          commit: ${{ needs.plan.outputs.title }}
+          prDraft: create
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+
+  publish:
+    name: Publish to npm
+    needs: plan
+    if: needs.plan.outputs.mode == 'publish' && vars.NPM_PUBLISH_ENABLED == 'true'
+    concurrency:
+      group: release-main
+      queue: max
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: npm
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release
+      - name: Use an npm CLI with Trusted Publishing support
+        run: npm install --global npm@11 && npm --version
+      - run: pnpm check
+      - name: Recheck validation after environment approval
+        run: node .github/scripts/verify-release.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Check main immediately before writing
+        id: current
+        run: node .github/scripts/release-current.mjs
+      - name: Restore local main at the validated commit
+        if: steps.current.outputs.current == 'true'
+        run: git checkout -B main HEAD
+      - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
+        if: steps.current.outputs.current == 'true'
+        with:
+          publish: pnpm release:publish
+          createGithubReleases: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          npm_config_registry: https://registry.npmjs.org
+          npm_config_provenance: 'true'
+          # pnpm check above already built and tested the exact checkout.
+          npm_config_ignore_scripts: 'true'

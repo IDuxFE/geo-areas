@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 
 /** Require the newest push-to-main run of each validation workflow to pass. */
-export function verifyRelease({ repository, refType, tag, version, sha, runs }) {
+export function verifyRelease({ repository, refType, branch, sha, runs }) {
   assert.equal(repository, 'IDuxFE/geo-areas', 'Releases must originate from upstream')
-  assert.equal(refType, 'tag', 'Releases require a version tag')
-  assert.equal(tag, `v${version}`, 'Tag/version mismatch')
+  assert.equal(refType, 'branch', 'Releases require main')
+  assert.equal(branch, 'main', 'Releases require main')
   for (const workflow of ['ci.yml', 'codeql.yml']) {
     const matching = runs
       .filter(
@@ -29,11 +28,10 @@ async function main() {
   const {
     GITHUB_REPOSITORY: repository,
     GITHUB_REF_TYPE: refType,
-    GITHUB_REF_NAME: tag,
+    GITHUB_REF_NAME: branch,
   } = process.env
-  const { version } = JSON.parse(await readFile('packages/geo-areas/package.json', 'utf8'))
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
-  // Full checkout fetches origin/main too. A tag outside main must never publish.
+  // The checkout remains pinned even if main advances during validation or approval.
   execFileSync('git', ['merge-base', '--is-ancestor', sha, 'origin/main'])
   assert.ok(process.env.GH_TOKEN, 'GitHub read token is required to verify validation')
   assert.equal(repository, 'IDuxFE/geo-areas', 'Releases must originate from upstream')
@@ -55,8 +53,8 @@ async function main() {
     runs.push(...data.workflow_runs)
     if (data.workflow_runs.length < 100) break
   }
-  verifyRelease({ repository, refType, tag, version, sha, runs })
-  console.log(`Verified ${tag} at ${sha}: merged into main, CI and CodeQL passed.`)
+  verifyRelease({ repository, refType, branch, sha, runs })
+  console.log(`Verified main at ${sha}: CI and CodeQL passed.`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

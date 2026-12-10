@@ -15,19 +15,18 @@ const successfulRun = (workflow, id) => ({
 })
 const release = () => ({
   repository,
-  refType: 'tag',
-  tag: 'v0.1.0',
-  version: '0.1.0',
+  refType: 'branch',
+  branch: 'main',
   sha: 'release-sha',
   runs: [successfulRun('ci.yml', 1), successfulRun('codeql.yml', 2)],
 })
 
-test('release accepts matching tags only with successful upstream push validation', () => {
+test('release accepts main only with successful upstream push validation', () => {
   assert.doesNotThrow(() => verifyRelease(release()))
   for (const override of [
     { repository: 'someone/geo-areas' },
-    { refType: 'branch' },
-    { tag: 'v0.2.0' },
+    { refType: 'tag' },
+    { branch: 'feature' },
     { runs: [] },
     { runs: [successfulRun('ci.yml', 1)] },
   ]) {

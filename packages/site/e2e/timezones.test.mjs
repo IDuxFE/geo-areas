@@ -22,22 +22,61 @@ async function exercisePicker() {
 
   try {
     const picker = await waitFor(() => document.querySelector('.time-zone-picker .ix-select'))
-    picker.click()
-    const input = picker.querySelector('input')
-    const list = await waitFor(() => document.getElementById(picker.getAttribute('aria-controls')))
-    for (const query of ['America', 'New', 'Europe', 'Tokyo']) {
-      input.value = query
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-      await new Promise((resolve) => setTimeout(resolve, 5))
+    const selectZone = async (queries, label, id) => {
+      picker.click()
+      const input = picker.querySelector('input')
+      const list = await waitFor(() =>
+        document.getElementById(picker.getAttribute('aria-controls')),
+      )
+      for (const query of queries) {
+        input.value = query
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+        await new Promise((resolve) => setTimeout(resolve, 5))
+      }
+      const option = await waitFor(() =>
+        [...list.querySelectorAll('.ix-select-option-label')].find((item) =>
+          item.textContent.includes(label),
+        ),
+      )
+      option.click()
+      await waitFor(() => document.querySelector('.selected-zone code')?.textContent === id)
     }
-    const option = await waitFor(() =>
-      [...list.querySelectorAll('.ix-select-option-label')].find((label) =>
-        label.textContent.includes('东京'),
-      ),
-    )
-    option.click()
-    await waitFor(() => document.querySelector('.selected-zone code')?.textContent === 'Asia/Tokyo')
+
+    await selectZone(['America', 'New', 'Europe', 'Tokyo'], '东京', 'Asia/Tokyo')
     await waitFor(() => document.querySelector('.offset-legend'))
+    const canvas = document.querySelector('.zone-map-canvas canvas')
+    const context = canvas.getContext('2d')
+    const { clientWidth: width, clientHeight: height } = canvas
+    const mapWidth = Math.min(width * 0.98, height * 1.5)
+    // The world map uses a centered 360° by 180° extent and a screen aspect ratio of 1.5.
+    const toCanvas = (longitude, latitude) => [
+      width / 2 + (longitude * mapWidth) / 360,
+      height / 2 - (latitude * mapWidth) / 270,
+    ]
+    const isHighlighted = (longitude, latitude) => {
+      const [x, y] = toCanvas(longitude, latitude)
+      return (
+        context
+          .getImageData((x * canvas.width) / width, (y * canvas.height) / height, 1, 1)
+          .data.join() === highlight
+      )
+    }
+    const badge = [...document.querySelectorAll('.offset-legend [role=listitem]')].find((item) =>
+      item.textContent.includes('已选时区'),
+    )
+    const swatch = document.createElement('canvas').getContext('2d')
+    swatch.fillStyle = getComputedStyle(badge)
+      .getPropertyValue('--ix-badge-background-color')
+      .trim()
+    swatch.fillRect(0, 0, 1, 1)
+    const highlight = swatch.getImageData(0, 0, 1, 1).data.join()
+    await selectZone(['Shanghai'], '上海', 'Asia/Shanghai')
+    await waitFor(() => isHighlighted(87.6, 43.8) && isHighlighted(116.4, 39.9))
+    if (isHighlighted(74.6, 42.9)) throw new Error('China highlight extends outside the basemap')
+    await selectZone(['Urumqi'], '乌鲁木齐', 'Asia/Urumqi')
+    await waitFor(() => !isHighlighted(116.4, 39.9))
+    await selectZone(['Tokyo'], '东京', 'Asia/Tokyo')
+    await waitFor(() => !isHighlighted(87.6, 43.8) && !isHighlighted(116.4, 39.9))
     if (errors.length) throw new Error(errors.join('\n'))
     document.documentElement.dataset.browserTest = 'passed'
   } catch (error) {
@@ -46,7 +85,7 @@ async function exercisePicker() {
 }
 
 test(
-  'the time zone picker can quickly replace virtual rows and still select a result',
+  'the time zone picker filters virtual rows and highlights China using the world basemap',
   { timeout: 25_000 },
   async (t) => {
     const page = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8')

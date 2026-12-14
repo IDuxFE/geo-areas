@@ -95,3 +95,23 @@ test('map loading handles aliases, independent results, locale capture and inval
   for (const id of ['toString', '__proto__', 'missing'])
     await assert.rejects(loadMap(id), /Unknown map/)
 })
+
+test('navigation treats an unindexed child as a leaf and stops at a cycle', async () => {
+  const original = mapTargets.world
+  const target = (mapId) => ({
+    kind: 'map',
+    mapId,
+    code: mapId,
+    names: { en: mapId, 'zh-CN': mapId },
+  })
+  try {
+    mapTargets.world = [target('unindexed'), target('world')]
+    const [root] = await loadMapNavigation()
+    assert.deepEqual(
+      root.children,
+      mapTargets.world.map((target) => ({ target, children: [] })),
+    )
+  } finally {
+    mapTargets.world = original
+  }
+})

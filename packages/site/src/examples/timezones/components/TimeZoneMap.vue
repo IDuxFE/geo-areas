@@ -12,6 +12,7 @@ import { loadGeoJSON } from '@idux/geo-areas/geojson'
 import { loadTimeZoneGeoJSON } from '@idux/geo-areas/timezones'
 import { isDark, themeTokens } from '@/theme'
 import { t } from '@/shared/i18n'
+import { mapHighlightOverrides } from '../demos/mapHighlightOverrides'
 
 use([GeoComponent, TooltipComponent, CanvasRenderer])
 
@@ -22,8 +23,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ select: [id: string] }>()
 const worldBase = 'time-zone-world-basemap'
-const chinaHighlight = 'time-zone-china-highlight'
-const chinaStandardTime = 'Asia/Shanghai'
 const groups = [{ name: 'world-time-zones-ocean' }, { name: 'world-time-zones-land' }]
 const isOceanZone = (id: string) => id.startsWith('Etc/GMT')
 const palette = computed(() => {
@@ -87,19 +86,26 @@ const groupsOfIds: string[][] = groups.map(() => [])
 let chart: EChartsType | undefined
 let observer: ResizeObserver | undefined
 let loadVersion = 0
-let hasChinaOutline = false
+const highlightMaps = new Map<string, string>()
+let hoveredZone: string | undefined
 
 function draw() {
   if (!chart || status.value !== 'ready') return
   const width = chart.getWidth()
   const height = chart.getHeight()
   const colors = palette.value
-  // Keep the China selection aligned with the world basemap while leaving zone hit testing intact.
-  const showChinaOutline = hasChinaOutline && props.timeZone === chinaStandardTime
-  const selectedZone = showChinaOutline ? undefined : props.timeZone
+  // Demo-specific outline policies live in demos/mapHighlightOverrides.ts.
+  // Only replace highlights when the configured basemap features are available.
+  const selectedZone =
+    props.timeZone && highlightMaps.has(props.timeZone) ? undefined : props.timeZone
   const selectedStyle = {
     areaColor: colors.selected,
     borderColor: colors.selectedBorder,
+    borderWidth: 1,
+  }
+  const hoverStyle = {
+    areaColor: colors.emphasis,
+    borderColor: colors.hoverBorder,
     borderWidth: 1,
   }
   const worldLayout: GeoComponentOption = {
@@ -143,11 +149,7 @@ function draw() {
         itemStyle: { borderColor: colors.border, borderWidth: 1 },
         emphasis: {
           label: { show: false },
-          itemStyle: {
-            areaColor: colors.emphasis,
-            borderColor: colors.hoverBorder,
-            borderWidth: 1,
-          },
+          itemStyle: hoverStyle,
         },
         select: { label: { show: false }, itemStyle: selectedStyle },
         selectedMap: Object.fromEntries(groupsOfIds[index].map((id) => [id, id === selectedZone])),
@@ -157,23 +159,30 @@ function draw() {
             areaColor: zoneColor(id),
             ...(isOceanZone(id) ? { borderColor: colors.oceanBorder, borderWidth: 1 } : {}),
           },
-          emphasis: id === selectedZone ? { itemStyle: selectedStyle } : undefined,
+          emphasis: highlightMaps.has(id)
+            ? {
+                itemStyle: {
+                  areaColor: zoneColor(id),
+                  borderColor: colors.border,
+                  borderWidth: 1,
+                },
+              }
+            : id === selectedZone
+              ? { itemStyle: selectedStyle }
+              : undefined,
         })),
       })),
-      ...(hasChinaOutline
-        ? [
-            {
-              ...worldLayout,
-              id: chinaHighlight,
-              map: chinaHighlight,
-              nameProperty: 'countryCode',
-              show: showChinaOutline,
-              silent: true,
-              z: 3,
-              itemStyle: selectedStyle,
-            },
-          ]
-        : []),
+      ...Array.from(highlightMaps, ([timeZone, map]): GeoComponentOption => ({
+        ...worldLayout,
+        id: map,
+        map,
+        nameProperty: 'countryCode',
+        show: props.timeZone === timeZone || hoveredZone === timeZone,
+        // The original time zone layer still handles tooltips and clicks.
+        silent: true,
+        z: 3,
+        itemStyle: props.timeZone === timeZone ? selectedStyle : hoverStyle,
+      })),
     ],
   })
 }
@@ -194,9 +203,24 @@ async function load() {
     const [data, basemap] = await Promise.all([loadTimeZoneGeoJSON(), loadWorldBasemap()])
     if (version !== loadVersion) return
     registerMap(worldBase, basemap)
-    const china = basemap.features.find(({ properties }) => properties.countryCode === 'CN')
-    hasChinaOutline = !!china
-    if (china) registerMap(chinaHighlight, { type: 'FeatureCollection', features: [china] })
+    highlightMaps.clear()
+    for (const { timeZone, countryCodes } of mapHighlightOverrides) {
+      const features = basemap.features.filter(
+        ({ properties }) =>
+          properties.countryCode !== undefined && countryCodes.includes(properties.countryCode),
+      )
+      // Fall back to the time zone boundary if any requested outline is missing.
+      if (
+        !countryCodes.length ||
+        !countryCodes.every((code) =>
+          features.some(({ properties }) => properties.countryCode === code),
+        )
+      )
+        continue
+      const map = `time-zone-highlight-${timeZone}`
+      registerMap(map, { type: 'FeatureCollection', features })
+      highlightMaps.set(timeZone, map)
+    }
     for (const [index, { name }] of groups.entries()) {
       const features = data.features.filter(
         ({ properties: { tzid } }) => isOceanZone(tzid) === (index === 0),
@@ -215,6 +239,18 @@ watch([() => props.timeZone, () => props.offsets, palette], draw)
 onMounted(() => {
   const element = canvas.value!
   chart = init(element)
+  chart.on('mouseover', { componentType: 'geo' }, ({ name }) => {
+    if (highlightMaps.has(name) && hoveredZone !== name) {
+      hoveredZone = name
+      draw()
+    }
+  })
+  chart.on('mouseout', { componentType: 'geo' }, ({ name }) => {
+    if (hoveredZone === name) {
+      hoveredZone = undefined
+      draw()
+    }
+  })
   chart.on('click', { componentType: 'geo' }, ({ name }) => {
     if (groupsOfIds.some((ids) => ids.includes(name))) emit('select', name)
   })

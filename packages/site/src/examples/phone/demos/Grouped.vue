@@ -60,6 +60,7 @@ const callingCode = computed(() => selectedPhoneRegion.value?.callingCode)
 {
   "title": "选择国际区号并输入号码",
   "description": "选择电话地区后显示对应区号，再输入本地号码；列表按洲分组，常用地区放在最前面。",
-  "index": 0
+  "index": 0,
+  "dependencies": ["../../../../shared/region-options.ts"]
 }
 </archive-meta>

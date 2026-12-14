@@ -70,8 +70,39 @@ async function exercisePicker() {
       .trim()
     swatch.fillRect(0, 0, 1, 1)
     const highlight = swatch.getImageData(0, 0, 1, 1).data.join()
+    const pixelAt = (longitude, latitude) => {
+      const [x, y] = toCanvas(longitude, latitude)
+      return context
+        .getImageData((x * canvas.width) / width, (y * canvas.height) / height, 1, 1)
+        .data.join()
+    }
+    const moveTo = (longitude, latitude) => {
+      const [x, y] = toCanvas(longitude, latitude)
+      const rect = canvas.getBoundingClientRect()
+      canvas.dispatchEvent(
+        new MouseEvent('mousemove', {
+          bubbles: true,
+          clientX: rect.left + x,
+          clientY: rect.top + y,
+        }),
+      )
+    }
+    const normalChina = pixelAt(116.4, 39.9)
+    const outsideChina = pixelAt(74.6, 42.9)
+    moveTo(116.4, 39.9)
+    await waitFor(() => pixelAt(116.4, 39.9) !== normalChina)
+    await waitFor(() => pixelAt(87.6, 43.8) === pixelAt(116.4, 39.9))
+    if (pixelAt(74.6, 42.9) !== outsideChina) {
+      throw new Error('China hover extends outside the selection outline')
+    }
+    const hoverIncludesTaiwan = pixelAt(121, 23.5) === pixelAt(116.4, 39.9)
+    moveTo(0, 0)
+    await waitFor(() => pixelAt(116.4, 39.9) === normalChina)
     await selectZone(['Shanghai'], '上海', 'Asia/Shanghai')
     await waitFor(() => isHighlighted(87.6, 43.8) && isHighlighted(116.4, 39.9))
+    if (isHighlighted(121, 23.5) !== hoverIncludesTaiwan) {
+      throw new Error('Hover and selection use different outlines')
+    }
     if (isHighlighted(74.6, 42.9)) throw new Error('China highlight extends outside the basemap')
     await selectZone(['Urumqi'], '乌鲁木齐', 'Asia/Urumqi')
     await waitFor(() => !isHighlighted(116.4, 39.9))

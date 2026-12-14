@@ -19,8 +19,8 @@ const { resolveMapTargets } = await import(
 export function generateMapTargets(maps, countries) {
   const hasMap = (id) => maps.has(id)
   const targets = {}
-  for (const [parent, map] of [...maps].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
-    targets[parent] = resolveMapTargets(parent, map, hasMap)
+  for (const parent of [...maps.keys()].sort()) {
+    targets[parent] = resolveMapTargets(parent, maps.get(parent), hasMap)
   }
   const worldCodes = new Set(targets.world.map(({ code }) => code))
   for (const { code, name: names } of countries) {

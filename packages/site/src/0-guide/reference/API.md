@@ -7,20 +7,21 @@ title: 通用约定
 
 ## 导入入口
 
-| 入口                                 | 导出内容                                                                                                 |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `@idux/geo-areas`                    | 下述全部运行时 API 和类型；不包含 manifest 的默认导出                                                    |
-| `@idux/geo-areas/locale`             | `setLocale`、`getLocale`                                                                                 |
-| `@idux/geo-areas/countries`          | `countries`、`getCountry`、`getCountryOptions`、`getGroupedCountryOptions`                               |
-| `@idux/geo-areas/phone`              | `phoneRegions`、`getPhoneRegion`、`getRegionsByCallingCode`、`getPhoneOptions`、`getGroupedPhoneOptions` |
-| `@idux/geo-areas/timezones`          | `getTimeZones`, `getTimeZoneName`, `loadTimeZoneGeoJSON`                                                 |
-| `@idux/geo-areas/timezones/manifest` | 时区边界版本和哈希                                                                                       |
-| `@idux/geo-areas/china`              | `chinaAreas`、`chinaAreaTree`、`getChinaArea`、`getChinaAreaOptions`                                     |
-| `@idux/geo-areas/subdivisions`       | `subdivisions`、`getSubdivisions`                                                                        |
-| `@idux/geo-areas/geojson`            | `availableMaps`、`hasGeoJSON`、`loadGeoJSON`、`localizeGeoJSON`；类型 `MapId`                            |
-| `@idux/geo-areas/types`              | 本文中的公共数据类型，不包含 `MapId`；使用 `import type`                                                 |
-| `@idux/geo-areas/manifest`           | 默认导出 JSON 数据，类型为 `DataManifest`                                                                |
-| `@idux/geo-areas/geojson/<id>.json`  | 默认导出指定地图的原始双语 JSON，类型为 `MapGeoJSON`                                                     |
+| 入口                                 | 导出内容                                                                                                           |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `@idux/geo-areas`                    | 下述全部运行时 API 和类型；不包含 manifest 的默认导出                                                              |
+| `@idux/geo-areas/locale`             | `setLocale`、`getLocale`                                                                                           |
+| `@idux/geo-areas/countries`          | `countries`、`getCountry`、`getCountryOptions`、`getGroupedCountryOptions`                                         |
+| `@idux/geo-areas/phone`              | `phoneRegions`、`getPhoneRegion`、`getRegionsByCallingCode`、`getPhoneOptions`、`getGroupedPhoneOptions`           |
+| `@idux/geo-areas/timezones`          | `getTimeZones`, `getTimeZoneName`, `loadTimeZoneGeoJSON`                                                           |
+| `@idux/geo-areas/timezones/manifest` | 时区边界版本和哈希                                                                                                 |
+| `@idux/geo-areas/china`              | `chinaAreas`、`chinaAreaTree`、`getChinaArea`、`getChinaAreaOptions`                                               |
+| `@idux/geo-areas/subdivisions`       | `subdivisions`、`getSubdivisions`                                                                                  |
+| `@idux/geo-areas/geojson`            | `loadMap`、`availableMaps`、`hasGeoJSON`、`loadGeoJSON`、`localizeGeoJSON`；类型 `MapId`、`MapTarget`、`LoadedMap` |
+| `@idux/geo-areas/geojson/navigation` | `loadMapNavigation`；类型 `MapNavigationNode`                                                                      |
+| `@idux/geo-areas/types`              | 本文中的公共数据类型，不包含 `MapId`；使用 `import type`                                                           |
+| `@idux/geo-areas/manifest`           | 默认导出 JSON 数据，类型为 `DataManifest`                                                                          |
+| `@idux/geo-areas/geojson/<id>.json`  | 默认导出指定地图的原始双语 JSON，类型为 `MapGeoJSON`                                                               |
 
 包采用 ESM，浏览器项目通过构建工具使用；Node.js 环境支持 20.19+。地图按需异步加载，数据随包提供，无需外部数据服务。
 

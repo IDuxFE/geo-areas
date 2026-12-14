@@ -7,20 +7,21 @@ Public JavaScript/TypeScript interfaces and data formats, matching the package e
 
 ## Entry points
 
-| Entry                 | Exports                                                                                                  |
-| --------------------- | -------------------------------------------------------------------------------------------------------- |
-| `@idux/geo-areas`     | All runtime APIs and public types below, except the manifest default export                              |
-| `/locale`             | `setLocale`, `getLocale`                                                                                 |
-| `/countries`          | `countries`, `getCountry`, `getCountryOptions`, `getGroupedCountryOptions`                               |
-| `/phone`              | `phoneRegions`, `getPhoneRegion`, `getRegionsByCallingCode`, `getPhoneOptions`, `getGroupedPhoneOptions` |
-| `/timezones`          | `getTimeZones`, `getTimeZoneName`, `loadTimeZoneGeoJSON`                                                 |
-| `/timezones/manifest` | Time zone boundary release and hashes                                                                    |
-| `/china`              | `chinaAreas`, `chinaAreaTree`, `getChinaArea`, `getChinaAreaOptions`                                     |
-| `/subdivisions`       | `subdivisions`, `getSubdivisions`                                                                        |
-| `/geojson`            | `availableMaps`, `hasGeoJSON`, `loadGeoJSON`, `localizeGeoJSON`; type `MapId`                            |
-| `/types`              | Public data types below, excluding `MapId`; use `import type`                                            |
-| `/manifest`           | Default JSON export typed as `DataManifest`                                                              |
-| `/geojson/<id>.json`  | Default raw map JSON typed as `MapGeoJSON`                                                               |
+| Entry                 | Exports                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `@idux/geo-areas`     | All runtime APIs and public types below, except the manifest default export                                         |
+| `/locale`             | `setLocale`, `getLocale`                                                                                            |
+| `/countries`          | `countries`, `getCountry`, `getCountryOptions`, `getGroupedCountryOptions`                                          |
+| `/phone`              | `phoneRegions`, `getPhoneRegion`, `getRegionsByCallingCode`, `getPhoneOptions`, `getGroupedPhoneOptions`            |
+| `/timezones`          | `getTimeZones`, `getTimeZoneName`, `loadTimeZoneGeoJSON`                                                            |
+| `/timezones/manifest` | Time zone boundary release and hashes                                                                               |
+| `/china`              | `chinaAreas`, `chinaAreaTree`, `getChinaArea`, `getChinaAreaOptions`                                                |
+| `/subdivisions`       | `subdivisions`, `getSubdivisions`                                                                                   |
+| `/geojson`            | `loadMap`, `availableMaps`, `hasGeoJSON`, `loadGeoJSON`, `localizeGeoJSON`; types `MapId`, `MapTarget`, `LoadedMap` |
+| `/geojson/navigation` | `loadMapNavigation`; type `MapNavigationNode`                                                                       |
+| `/types`              | Public data types below, excluding `MapId`; use `import type`                                                       |
+| `/manifest`           | Default JSON export typed as `DataManifest`                                                                         |
+| `/geojson/<id>.json`  | Default raw map JSON typed as `MapGeoJSON`                                                                          |
 
 Paths beginning with `/` are relative to `@idux/geo-areas`. The package uses ESM. Browser projects use a bundler; Node.js environments support 20.19+. Maps load asynchronously on demand from bundled data, without external data services.
 

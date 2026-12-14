@@ -8,20 +8,21 @@ Public JavaScript/TypeScript interfaces and data formats, matching the package e
 
 ## Entry points
 
-| Entry                 | Exports                                                                                                  |
-| --------------------- | -------------------------------------------------------------------------------------------------------- |
-| `@idux/geo-areas`     | All runtime APIs and public types below, except the manifest default export                              |
-| `/locale`             | `setLocale`, `getLocale`                                                                                 |
-| `/countries`          | `countries`, `getCountry`, `getCountryOptions`, `getGroupedCountryOptions`                               |
-| `/phone`              | `phoneRegions`, `getPhoneRegion`, `getRegionsByCallingCode`, `getPhoneOptions`, `getGroupedPhoneOptions` |
-| `/timezones`          | `getTimeZones`, `getTimeZoneName`, `loadTimeZoneGeoJSON`                                                 |
-| `/timezones/manifest` | Time zone boundary release and hashes                                                                    |
-| `/china`              | `chinaAreas`, `chinaAreaTree`, `getChinaArea`, `getChinaAreaOptions`                                     |
-| `/subdivisions`       | `subdivisions`, `getSubdivisions`                                                                        |
-| `/geojson`            | `availableMaps`, `hasGeoJSON`, `loadGeoJSON`, `localizeGeoJSON`; type `MapId`                            |
-| `/types`              | Public data types below, excluding `MapId`; use `import type`                                            |
-| `/manifest`           | Default JSON export typed as `DataManifest`                                                              |
-| `/geojson/<id>.json`  | Default raw map JSON typed as `MapGeoJSON`                                                               |
+| Entry                 | Exports                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `@idux/geo-areas`     | All runtime APIs and public types below, except the manifest default export                                         |
+| `/locale`             | `setLocale`, `getLocale`                                                                                            |
+| `/countries`          | `countries`, `getCountry`, `getCountryOptions`, `getGroupedCountryOptions`                                          |
+| `/phone`              | `phoneRegions`, `getPhoneRegion`, `getRegionsByCallingCode`, `getPhoneOptions`, `getGroupedPhoneOptions`            |
+| `/timezones`          | `getTimeZones`, `getTimeZoneName`, `loadTimeZoneGeoJSON`                                                            |
+| `/timezones/manifest` | Time zone boundary release and hashes                                                                               |
+| `/china`              | `chinaAreas`, `chinaAreaTree`, `getChinaArea`, `getChinaAreaOptions`                                                |
+| `/subdivisions`       | `subdivisions`, `getSubdivisions`                                                                                   |
+| `/geojson`            | `loadMap`, `availableMaps`, `hasGeoJSON`, `loadGeoJSON`, `localizeGeoJSON`; types `MapId`, `MapTarget`, `LoadedMap` |
+| `/geojson/navigation` | `loadMapNavigation`; type `MapNavigationNode`                                                                       |
+| `/types`              | Public data types below, excluding `MapId`; use `import type`                                                       |
+| `/manifest`           | Default JSON export typed as `DataManifest`                                                                         |
+| `/geojson/<id>.json`  | Default raw map JSON typed as `MapGeoJSON`                                                                          |
 
 Paths beginning with `/` are relative to `@idux/geo-areas`. The package uses ESM. Browser projects use a bundler; Node.js environments support 20.19+. Maps load asynchronously on demand from bundled data, without external data services.
 
@@ -410,6 +411,54 @@ const series = {
   data: [{ name: '370000', value: 100 }],
 }
 ```
+
+| Need                         | API                                              | Result                                                    |
+| ---------------------------- | ------------------------------------------------ | --------------------------------------------------------- |
+| Display geometry             | `loadGeoJSON(mapId)`                             | Localized `MapGeoJSON`                                    |
+| Click to drill down          | `loadMap(mapIdOrTarget)`                         | `{ data, targets }`; pass a target back to `loadMap`      |
+| Search all navigable regions | `loadMapNavigation()` from `/geojson/navigation` | An asynchronously loaded bilingual tree, without geometry |
+
+`loadMap` uses the same geometry loader as `loadGeoJSON`, adding navigation and terminal-feature handling. Choose it when navigation is needed; there is no need to call both for the same selection.
+
+### Basic drill-down
+
+```ts
+import { loadMap, type MapTarget, type LoadedMap } from '@idux/geo-areas/geojson'
+
+const world = await loadMap('world')
+const target = world.targets.find(({ code }) => code === 'CN')
+if (target) {
+  const next = await loadMap(target)
+  // Register next.data with ECharts. next.targets contains the next clickable regions.
+}
+```
+
+`loadMap(input: MapId | MapTarget): Promise<LoadedMap>` loads only the selected geometry and resolves targets from its actual features. It does not import the complete navigation index. `LoadedMap` contains `data: MapGeoJSON` and `targets: MapTarget[]`. Each call returns independent data; locale is captured at call time, just as for `loadGeoJSON`. Unknown map IDs and missing terminal features reject with an error.
+
+```ts
+export type MapTarget = {
+  code: string
+  names: Record<Locale, string>
+} & ({ kind: 'map'; mapId: MapId } | { kind: 'feature'; mapId: MapId; featureCode: string })
+```
+
+`code` matches the clicked feature's `properties.code`; `names` always retains both languages. `kind: 'map'` selects a standalone map; `kind: 'feature'` selects a terminal outline within `mapId`. Pass either target directly to `loadMap`; the loader filters terminal features and returns an empty `targets` array. Callers do not need to filter GeoJSON or infer whether a selection is terminal. A standalone outline map can also have no targets. Map feature hierarchy may differ from the administrative tree.
+
+### Complete region search (optional)
+
+```ts
+import { loadMapNavigation, type MapNavigationNode } from '@idux/geo-areas/geojson/navigation'
+import { loadMap } from '@idux/geo-areas/geojson'
+
+const roots = await loadMapNavigation()
+// Build search/cascader options from node.target.names, node.target.code, and node.children.
+const selected = roots[0].children.find(({ target }) => target.code === 'CN')
+if (selected) await loadMap(selected.target)
+```
+
+`loadMapNavigation(): Promise<MapNavigationNode[]>` asynchronously imports the complete bilingual navigation index, without geometry. Each node contains `target: MapTarget` and `children: MapNavigationNode[]`; the root represents the world. Every call returns an independent tree. The world node also includes standalone countries or territories absent from the world overview geometry, so search covers regions that cannot be clicked in the overview. Basic `loadMap('world').targets` contains only actual clickable features.
+
+Import this optional subpath only for complete region search. The full index adds a separate asset to the build and is fetched when `loadMapNavigation()` is called; basic drill-down does not require it. Use the returned `children` for search hierarchy and pass the selected `target` to `loadMap`.
 
 ## Data metadata (Manifest)
 

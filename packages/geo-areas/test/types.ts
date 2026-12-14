@@ -8,6 +8,8 @@ import {
   getChinaAreaOptions,
   localizeGeoJSON,
   loadGeoJSON,
+  loadMap,
+  type MapTarget,
   hasGeoJSON,
   type MapGeoJSON,
 } from '@idux/geo-areas'
@@ -83,3 +85,26 @@ subdivisions[0].center?.push(0)
 // Query copies remain editable.
 getCountry('CN')!.name.en = 'Local label'
 getChinaArea('110000')!.children?.pop()
+
+const loadedMap = await loadMap('world')
+const targets: MapTarget[] = loadedMap.targets
+for (const target of targets) {
+  await loadMap(target)
+  if (target.kind === 'feature') {
+    const featureCode: string = target.featureCode
+    void featureCode
+  }
+}
+// @ts-expect-error Only registered map IDs are accepted.
+await loadMap('missing-map')
+import { loadMapNavigation, type MapNavigationNode } from '@idux/geo-areas/geojson/navigation'
+const navigation: MapNavigationNode[] = await loadMapNavigation()
+await loadMap(navigation[0].target)
+// @ts-expect-error A feature target requires a feature code.
+const invalidTarget: MapTarget = {
+  kind: 'feature',
+  mapId: 'world',
+  code: 'CN',
+  names: { en: 'China', 'zh-CN': '中国' },
+}
+void invalidTarget

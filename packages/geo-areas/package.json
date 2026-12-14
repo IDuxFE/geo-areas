@@ -88,6 +88,10 @@
       "types": "./dist/subdivisions.d.ts",
       "import": "./dist/subdivisions.js"
     },
+    "./geojson/navigation": {
+      "types": "./dist/map-navigation.d.ts",
+      "import": "./dist/map-navigation.js"
+    },
     "./geojson": {
       "types": "./dist/geojson.d.ts",
       "import": "./dist/geojson.js"

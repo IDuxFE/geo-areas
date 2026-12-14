@@ -45,6 +45,7 @@
   "中国省级行政区": "China provinces",
   "美国": "United States",
   "站点设置": "Site settings",
+  "访问 GitHub 仓库（新窗口打开）": "Visit the GitHub repository (opens in a new window)",
   "切换站点语言为英文": "Switch site language to English",
   "切换站点语言为中文": "Switch site language to Chinese",
   "切换到亮色模式": "Switch to light mode",
@@ -168,5 +169,9 @@
   "暂无几何中心坐标": "No geometric center coordinates",
   "坐标顺序为经度、纬度。行政中心为省会／首府、市或区县驻地等；几何中心反映区域形状。两者均沿用 DataV 数据，缺失时分别显示暂无。": "Coordinates are listed as longitude, latitude. The administrative center represents a provincial capital or an administrative seat at city or district level; the geometric center reflects the area’s shape. Both use DataV coordinates, with missing values shown independently.",
   "选择区县以查看 adcode、行政中心和几何中心坐标": "Select a district to view its adcode, administrative center and geometric center coordinates",
-  "依次选择省、市、区县，分别查看所选地区的行政中心坐标和几何中心坐标。": "Choose a province, city and district to see its administrative center and geometric center coordinates separately."
+  "依次选择省、市、区县，分别查看所选地区的行政中心坐标和几何中心坐标。": "Choose a province, city and district to see its administrative center and geometric center coordinates separately.",
+  "完整地区搜索与状态地图": "Full region search and status map",
+  "异步加载完整地区导航，支持中英文搜索、地图下钻和状态标记。": "Load complete region navigation asynchronously for bilingual search, drill-down and status markers.",
+  "只加载当前地图，点击区域继续下钻，用路径栈返回上一级。": "Load only the current map, click regions to drill down, and use a path stack to go back.",
+  "地区导航加载失败，重试": "Region navigation failed to load. Retry."
 }

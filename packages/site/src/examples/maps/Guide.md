@@ -33,13 +33,31 @@ const series = {
 }
 ```
 
-使用 `geo` 底图时也在 `geo` 上设置 `nameProperty: 'code'`，并让区域配置的 `name` 使用相同代码。需要显示地区名称时，从要素的 `properties.name` 建立代码到名称的映射。
+使用 `geo` 底图时也在 `geo` 上设置 `nameProperty: 'code'`，并让区域配置的 `name` 使用相同代码。需要显示地区名称时，从要素的 `properties.name` 建立代码到名称的映射，并用于 `geo.label.formatter` 和 `geo.tooltip.formatter`。`geo` 提示框不会继承全局的 `tooltip.formatter`，应在 `geo.tooltip` 中显式设置；切换语言并重新加载后，使用新地图数据重建名称映射。
 
-### 实现下钻
+### 基础下钻
 
-点击区域后从要素取得代码，先检查目标地图是否存在，再加载并注册。使用路径栈记录当前地图与父级，返回上一级时恢复父级地图。
+基础示例只加载当前地图。点击区域后匹配目标，再把目标直接交给加载器：
 
-地图存在不等于包含下级边界。部分地图只有本级轮廓，应结合实际要素与覆盖信息决定是否继续下钻；站点示例的导航索引由构建脚本生成，不属于数据包 API。
+```ts
+import { loadMap } from '@idux/geo-areas/geojson'
+
+const clickedCode = 'CN'
+const current = await loadMap('world')
+const target = current.targets.find(({ code }) => code === clickedCode)
+if (target) {
+  const next = await loadMap(target)
+  // 注册 next.data，并使用 next.targets 响应后续点击。
+}
+```
+
+使用路径栈保存地图 ID 或目标，实现返回。`targets` 为空表示当前地区是终点。末级轮廓筛选由加载器处理，这条路径不依赖私有缓存或完整导航索引。仅展示几何、不需要导航时仍使用 `loadGeoJSON`。
+
+### 完整地区搜索
+
+独立的完整搜索示例从 `@idux/geo-areas/geojson/navigation` 导入 `loadMapNavigation`，异步加载完整双语导航树，使用节点名称和代码搜索，选中后直接调用 `loadMap(node.target)`。无需加载全部几何来构建导航树。
+
+搜索覆盖世界概览中没有单独要素、但有独立地图的国家或地区。该示例还演示状态颜色和标记，这些数值属于演示业务数据，与导航 API 独立。
 
 中国行政区状态标记优先使用行政中心坐标（省级为省会／首府等驻地）。底图未携带坐标时，通过 `getChinaArea(adcode)` 查询；行政中心缺失后再使用几何中心，均缺失时才回退到轮廓包围盒中心。
 

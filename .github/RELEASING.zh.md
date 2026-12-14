@@ -1,6 +1,6 @@
 # npm 自动发布维护手册
 
-本项目参考 idux-charts：Changesets 汇总版本与 CHANGELOG，机器人维护 release PR，由维护者手动 rebase 合并；合并后的 main 通过验证，再由 GitHub Actions 使用 npm OIDC 发布。保留 Changesets 2 和 pnpm 10，以兼容项目现有 Node 20 开发环境。发布任务单独使用 Node 24 与 npm 11。
+本项目参考 idux-charts：Changesets 汇总版本与 CHANGELOG，机器人维护 release PR，由维护者手动 rebase 合并；合并后的 main 通过验证，再由 GitHub Actions 使用 npm OIDC 发布。发布工具使用 Changesets CLI 3、Changesets Action 2、Node 24、pnpm 10 与 npm 11。数据包继续在 Node 20、22、24 上验证。
 
 ## 流水线如何运行
 

@@ -29,7 +29,8 @@
   font-size: 14px;
   font-weight: 600;
 }
-.site-theme-toggle {
+.site-theme-toggle,
+.site-github-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -42,11 +43,27 @@
   border-radius: 6px;
   cursor: pointer;
 }
-.site-theme-toggle:hover {
+.site-github-link {
+  width: auto;
+  gap: 6px;
+  padding: 0 6px;
+  flex-shrink: 0;
+}
+.site-github-stars {
+  display: block;
+  height: 20px;
+}
+:root[data-theme='dark'] .site-github-stars {
+  /* The social badge is monochrome; invert it to retain its shape in dark mode. */
+  filter: invert(0.88);
+}
+.site-theme-toggle:hover,
+.site-github-link:hover {
   color: var(--archive-ix-color-primary);
   background: var(--archive-ix-background-color-medium);
 }
-.site-theme-toggle:focus-visible {
+.site-theme-toggle:focus-visible,
+.site-github-link:focus-visible {
   outline: 2px solid var(--archive-ix-color-primary);
   outline-offset: 2px;
 }

@@ -203,6 +203,7 @@ onBeforeUnmount(() => clearInterval(timer))
 {
   "title": "全球时区选择器",
   "description": "按城市、IANA ID 或 UTC 偏移搜索，也可以直接点选地图。",
-  "index": 0
+  "index": 0,
+  "dependencies": ["../components/TimeZoneMap.vue", "./mapHighlightOverrides.ts"]
 }
 </archive-meta>

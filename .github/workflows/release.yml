@@ -83,16 +83,14 @@ jobs:
       - name: Restore local main at the validated commit
         if: steps.current.outputs.current == 'true'
         run: git checkout -B main HEAD
-      - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0; compatible with Changesets 2
+      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         if: steps.current.outputs.current == 'true'
         with:
-          version: pnpm version:release
-          publish: pnpm release:publish
-          title: ${{ needs.plan.outputs.title }}
-          commit: ${{ needs.plan.outputs.title }}
-          prDraft: create
-        env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          github-token: ${{ steps.app-token.outputs.token }}
+          version-script: pnpm version:release
+          pr-title: ${{ needs.plan.outputs.title }}
+          commit-message: ${{ needs.plan.outputs.title }}
+          pr-draft: create
 
   publish:
     name: Publish to npm
@@ -129,13 +127,12 @@ jobs:
       - name: Restore local main at the validated commit
         if: steps.current.outputs.current == 'true'
         run: git checkout -B main HEAD
-      - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0; compatible with Changesets 2
+      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         if: steps.current.outputs.current == 'true'
         with:
-          publish: pnpm release:publish
-          createGithubReleases: true
+          publish-script: pnpm release:publish
+          create-github-releases: true
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           npm_config_registry: https://registry.npmjs.org
           npm_config_provenance: 'true'
           # pnpm check above already built and tested the exact checkout.

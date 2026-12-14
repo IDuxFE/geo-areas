@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { appendFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { getReleasePlan } from '@changesets/get-release-plan'
 import { pathToFileURL } from 'node:url'
 
 export function releaseMode(plan) {
@@ -15,8 +15,6 @@ export function releaseMode(plan) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const require = createRequire(import.meta.resolve('@changesets/cli/package.json'))
-  const { default: getReleasePlan } = require('@changesets/get-release-plan')
   const result = releaseMode(await getReleasePlan(process.cwd()))
   assert.ok(process.env.GITHUB_OUTPUT, 'GITHUB_OUTPUT is required')
   for (const [key, value] of Object.entries(result)) {

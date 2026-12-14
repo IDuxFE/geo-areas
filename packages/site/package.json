@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/build-map-index.mjs && archive dev",
-    "build": "node --test scripts/*.test.mjs && node scripts/build-map-index.mjs && vue-tsc --noEmit && archive build && node scripts/prepare-pages.mjs",
+    "dev": "archive dev",
+    "build": "node --test scripts/*.test.mjs && vue-tsc --noEmit && archive build && node scripts/prepare-pages.mjs",
     "test:browser": "node --test e2e/*.test.mjs",
     "test:i18n": "node --test scripts/i18n.test.mjs",
     "preview": "vite preview"

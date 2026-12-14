@@ -23,6 +23,12 @@ test('browser bundlers split map assets and bundled ESM runs in Node', async () 
     )
     assert.ok(entry, 'consumer entry exists')
     assert.ok(entry[1].bytes < 100000, 'initial loader excludes geometry data')
+    assert.ok(
+      !Object.keys(result.metafile.inputs).some((path) =>
+        path.endsWith('/generated/map-targets.js'),
+      ),
+      'basic navigation excludes the full search index',
+    )
     const chunks = Object.values(result.metafile.outputs)
     for (const asset of ['world.geo.js', 'world-timezones.geo.js']) {
       assert.ok(
@@ -34,4 +40,33 @@ test('browser bundlers split map assets and bundled ESM runs in Node', async () 
   } finally {
     await rm(outdir, { recursive: true, force: true })
   }
+})
+
+test('complete navigation metadata is split behind an asynchronous optional entry', async () => {
+  const result = await build({
+    stdin: {
+      contents: "export { loadMapNavigation } from './dist/map-navigation.js'",
+      resolveDir: process.cwd(),
+    },
+    bundle: true,
+    splitting: true,
+    format: 'esm',
+    platform: 'browser',
+    outdir: 'unused-navigation-build',
+    write: false,
+    metafile: true,
+    minify: true,
+  })
+  const entry = Object.values(result.metafile.outputs).find(
+    ({ entryPoint }) => entryPoint === '<stdin>',
+  )
+  assert.ok(entry)
+  assert.ok(!Object.keys(entry.inputs).some((path) => path.endsWith('/generated/map-targets.js')))
+  assert.ok(entry.imports.some(({ kind }) => kind === 'dynamic-import'))
+  assert.ok(
+    Object.values(result.metafile.outputs).some(({ inputs }) =>
+      Object.keys(inputs).some((path) => path.endsWith('/generated/map-targets.js')),
+    ),
+  )
+  assert.ok(!Object.keys(result.metafile.inputs).some((path) => path.includes('/data/loaders/')))
 })

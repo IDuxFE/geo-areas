@@ -1,3 +1,4 @@
+import { generateMapTargets } from './map-targets.mjs'
 import { createSourceClient, allSources, parallel, errorDetails } from './source-client.mjs'
 import { acquireUpdateLock, installSnapshot } from './snapshot.mjs'
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises'
@@ -537,6 +538,7 @@ try {
     'generated/map-loaders.ts',
     `// Generated. Do not edit.\nimport type { MapGeoJSON } from '../types.js'\nexport type GeneratedMapId = ${ids.map((id) => `'${id}'`).join(' | ')}\nexport const mapLoaders: Record<GeneratedMapId, () => Promise<{ default: MapGeoJSON }>> = {\n${loaders.join(',\n')}\n}\n`,
   )
+  await emit('generated/map-targets.ts', generateMapTargets(maps, countries))
   const packages = Object.fromEntries(
     [
       '@vant/area-data',

@@ -123,3 +123,51 @@ const series = {
   data: [{ name: '370000', value: 100 }],
 }
 ```
+
+| 需求               | API                                            | 返回结果                                          |
+| ------------------ | ---------------------------------------------- | ------------------------------------------------- |
+| 只展示地图         | `loadGeoJSON(mapId)`                           | 当前语言的 `MapGeoJSON`                           |
+| 点击地图下钻       | `loadMap(mapIdOrTarget)`                       | `{ data, targets }`，目标可直接再次传给 `loadMap` |
+| 搜索全部可导航地区 | `/geojson/navigation` 的 `loadMapNavigation()` | 异步加载双语导航树，不加载几何                    |
+
+`loadMap` 复用 `loadGeoJSON` 的几何加载能力，并增加导航和末级要素处理。需要下钻时使用它，同一次选择无需同时调用这两个接口。
+
+### 基础下钻
+
+```ts
+import { loadMap, type MapTarget, type LoadedMap } from '@idux/geo-areas/geojson'
+
+const world = await loadMap('world')
+const target = world.targets.find(({ code }) => code === 'CN')
+if (target) {
+  const next = await loadMap(target)
+  // 将 next.data 注册到 ECharts，next.targets 是下一步可点击的地区。
+}
+```
+
+`loadMap(input: MapId | MapTarget): Promise<LoadedMap>` 只加载所选几何，从当前地图的实际要素解析导航目标，不引入完整导航索引。`LoadedMap` 包含 `data: MapGeoJSON` 和 `targets: MapTarget[]`。每次结果独立，语言与 `loadGeoJSON` 一样在调用时确定；未知地图 ID、缺失末级要素时 Promise 拒绝并返回错误。
+
+```ts
+export type MapTarget = {
+  code: string
+  names: Record<Locale, string>
+} & ({ kind: 'map'; mapId: MapId } | { kind: 'feature'; mapId: MapId; featureCode: string })
+```
+
+`code` 用于匹配点击要素的 `properties.code`；`names` 始终保留中英文。`kind: 'map'` 表示独立地图，`kind: 'feature'` 表示 `mapId` 中的末级轮廓。两种目标都直接传给 `loadMap`，由包完成末级要素筛选并返回空 `targets`。调用方无需过滤 GeoJSON 或自行判断终点。独立轮廓地图也可能没有目标。地图要素层级可能与行政树不同。
+
+### 完整地区搜索（可选）
+
+```ts
+import { loadMapNavigation, type MapNavigationNode } from '@idux/geo-areas/geojson/navigation'
+import { loadMap } from '@idux/geo-areas/geojson'
+
+const roots = await loadMapNavigation()
+// 使用 node.target.names、node.target.code 和 node.children 构建搜索或级联选项。
+const selected = roots[0].children.find(({ target }) => target.code === 'CN')
+if (selected) await loadMap(selected.target)
+```
+
+`loadMapNavigation(): Promise<MapNavigationNode[]>` 异步导入完整双语导航索引，不加载几何。每个节点包含 `target: MapTarget` 和 `children: MapNavigationNode[]`，根节点为世界，每次调用返回独立树。世界节点还包含在概览几何中没有单独要素、但有独立地图的国家或地区，支持搜索地图上无法点击的区域。基础 `loadMap('world').targets` 只包含实际可点击的地图要素。
+
+仅在需要完整地区搜索时导入此可选子入口。完整索引形成独立构建资源，在调用 `loadMapNavigation()` 时加载，基础下钻不依赖它。使用返回的 `children` 展示搜索层级，选中后把 `target` 直接传给 `loadMap`。

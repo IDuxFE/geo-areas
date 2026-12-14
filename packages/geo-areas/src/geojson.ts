@@ -1,3 +1,4 @@
+import { resolveMapTargets } from './map-targets.js'
 import { mapLoaders as generatedMapLoaders, type GeneratedMapId } from './generated/map-loaders.js'
 import { getLocale } from './locale.js'
 import type { Locale, MapGeoJSON } from './types.js'
@@ -28,4 +29,28 @@ export function hasGeoJSON(id: string): id is MapId
 export function hasGeoJSON(id: number): boolean
 export function hasGeoJSON(id: string | number): boolean {
   return Object.hasOwn(mapLoaders, String(id))
+}
+
+/** Map resources and terminal features are distinct, directly loadable navigation targets. */
+export type MapTarget = {
+  code: string
+  names: Record<Locale, string>
+} & ({ kind: 'map'; mapId: MapId } | { kind: 'feature'; mapId: MapId; featureCode: string })
+export interface LoadedMap {
+  data: MapGeoJSON
+  targets: MapTarget[]
+}
+/** Load a map or navigation target, including terminal outlines, with its next targets. */
+export async function loadMap(input: MapId | MapTarget): Promise<LoadedMap> {
+  const mapId = typeof input === 'string' ? input : input.mapId
+  const data = await loadGeoJSON(mapId)
+  if (typeof input !== 'string' && input.kind === 'feature') {
+    data.features = data.features.filter(({ properties }) => properties.code === input.featureCode)
+    if (!data.features.length) throw new Error(`Missing boundary: ${input.featureCode} in ${mapId}`)
+    return { data, targets: [] }
+  }
+  return {
+    data,
+    targets: resolveMapTargets(mapId === 'china' ? 'CN-provinces' : mapId, data, hasGeoJSON),
+  }
 }

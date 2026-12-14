@@ -1,5 +1,5 @@
 import timeZoneMapSource from '@idux/geo-areas/timezones/manifest' with { type: 'json' }
-import { loadGeoJSON } from '@idux/geo-areas/geojson'
+import { loadMap } from '@idux/geo-areas/geojson'
 import { setLocale } from '@idux/geo-areas/locale'
 import { getTimeZones, loadTimeZoneGeoJSON } from '@idux/geo-areas/timezones'
 
@@ -7,7 +7,8 @@ if (!getTimeZones('CN').includes('Asia/Shanghai')) {
   throw new Error('Bundled consumer failed to look up time zones')
 }
 setLocale('en')
-const world = await loadGeoJSON('world')
+const { data: world, targets } = await loadMap('world')
+if (!targets.some(({ code }) => code === 'CN')) throw new Error('Missing world navigation')
 if (world.features.length < 200) throw new Error('Bundled consumer failed to import world map')
 if (
   world.features.find((feature) => feature.properties.code === 'CN')?.properties.name !== 'China'

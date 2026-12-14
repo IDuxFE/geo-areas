@@ -21,7 +21,7 @@ Use the data with your own UI or mapping library. The package is framework-indep
 | Time zones                      | Look up IANA zones and display names, or load global boundaries         | `getTimeZones`, `getTimeZoneName`, `loadTimeZoneGeoJSON`               |
 | China administrative divisions  | Province → city → district cascaders and adcode lookup                  | `getChinaAreaOptions`, `getChinaArea`, `chinaAreaTree`                 |
 | Global first-level subdivisions | State, province and equivalent administrative selectors                 | `getSubdivisions`                                                      |
-| GeoJSON boundaries              | World and regional maps, with drill-down where boundaries are available | `loadGeoJSON`, `hasGeoJSON`, `availableMaps`                           |
+| GeoJSON boundaries              | World and regional maps, with drill-down where boundaries are available | `loadGeoJSON`, `loadMap`, `hasGeoJSON`, `availableMaps`                |
 | Chinese and English labels      | Consistent display names across options and maps                        | `setLocale`, `getLocale`                                               |
 | Source traceability             | Inspect source versions, hashes and coverage for the installed snapshot | `/manifest`                                                            |
 
@@ -114,6 +114,14 @@ Subdivisions retain their country code, bilingual names and upstream administrat
 
 ### Load and display a map
 
+| Need                         | API                                              | Result                                                    |
+| ---------------------------- | ------------------------------------------------ | --------------------------------------------------------- |
+| Display geometry             | `loadGeoJSON(mapId)`                             | Localized `MapGeoJSON`                                    |
+| Click to drill down          | `loadMap(mapIdOrTarget)`                         | `{ data, targets }`; pass a target back to `loadMap`      |
+| Search all navigable regions | `loadMapNavigation()` from `/geojson/navigation` | An asynchronously loaded bilingual tree, without geometry |
+
+`loadMap` uses the same geometry loader as `loadGeoJSON`, adding navigation and terminal-feature handling. Choose it when navigation is needed; there is no need to call both for the same selection.
+
 ```ts
 import { hasGeoJSON, loadGeoJSON } from '@idux/geo-areas/geojson'
 
@@ -127,6 +135,7 @@ if (hasGeoJSON('US-provinces')) {
 ```
 
 `china` is an alias of `CN-provinces`; DataV's national map is available separately as `100000`. Use `availableMaps` or `hasGeoJSON` to check the installed snapshot's map IDs before building drill-down navigation.
+For basic drill-down, pass a returned target directly to `loadMap(target)`. For full search, import `loadMapNavigation` from `@idux/geo-areas/geojson/navigation`; its complete index is loaded asynchronously and is not required for basic drill-down.
 
 To display the data with ECharts, install `echarts` separately and register the loaded map:
 

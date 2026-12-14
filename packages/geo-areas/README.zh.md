@@ -17,7 +17,7 @@
 | 时区           | 查询 IANA 时区及显示名称，或加载全球时区边界   | `getTimeZones`、`getTimeZoneName`、`loadTimeZoneGeoJSON`               |
 | 中国行政区划   | 省 → 市 → 区县级联选择、adcode 查询            | `getChinaAreaOptions`、`getChinaArea`、`chinaAreaTree`                 |
 | 全球一级行政区 | 州、省及同级行政区选择                         | `getSubdivisions`                                                      |
-| GeoJSON 边界   | 世界与区域地图展示，在有边界数据的地区逐级下钻 | `loadGeoJSON`、`hasGeoJSON`、`availableMaps`                           |
+| GeoJSON 边界   | 世界与区域地图展示，在有边界数据的地区逐级下钻 | `loadGeoJSON`、`loadMap`、`hasGeoJSON`、`availableMaps`                |
 | 中英文名称     | 统一切换选项和地图的显示语言                   | `setLocale`、`getLocale`                                               |
 | 数据来源追溯   | 查询当前快照的来源版本、哈希和覆盖信息         | `/manifest`                                                            |
 
@@ -118,6 +118,14 @@ console.log(california?.name.en) // 'California'
 
 ### 加载和展示地图
 
+| 需求               | API                                            | 返回结果                                          |
+| ------------------ | ---------------------------------------------- | ------------------------------------------------- |
+| 只展示地图         | `loadGeoJSON(mapId)`                           | 当前语言的 `MapGeoJSON`                           |
+| 点击地图下钻       | `loadMap(mapIdOrTarget)`                       | `{ data, targets }`，目标可直接再次传给 `loadMap` |
+| 搜索全部可导航地区 | `/geojson/navigation` 的 `loadMapNavigation()` | 异步加载双语导航树，不加载几何                    |
+
+`loadMap` 复用 `loadGeoJSON` 的几何加载能力，并增加导航和末级要素处理。需要下钻时使用它，同一次选择无需同时调用这两个接口。
+
 ```ts
 import { hasGeoJSON, loadGeoJSON } from '@idux/geo-areas/geojson'
 
@@ -130,7 +138,7 @@ if (hasGeoJSON('US-provinces')) {
 }
 ```
 
-`china` 是 `CN-provinces` 的别名，DataV 全国地图通过 `100000` 单独提供。实现下钻导航前，可使用 `availableMaps` 或 `hasGeoJSON` 检查当前快照支持的地图 ID。
+`china` 是 `CN-provinces` 的别名，DataV 全国地图通过 `100000` 单独提供。基础下钻使用 `loadMap(mapId)`，将返回的目标直接传给 `loadMap(target)`。需要完整双语地区搜索时，从可选入口 `@idux/geo-areas/geojson/navigation` 导入 `loadMapNavigation`；基础下钻不加载完整索引。使用 `availableMaps` 或 `hasGeoJSON` 检查独立地图 ID。
 
 使用 ECharts 展示时，另行安装 `echarts`，注册已加载的地图：
 

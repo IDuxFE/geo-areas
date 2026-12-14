@@ -83,7 +83,7 @@ jobs:
       - name: Restore local main at the validated commit
         if: steps.current.outputs.current == 'true'
         run: git checkout -B main HEAD
-      - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0; compatible with Changesets 2
+      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v1.9.0; compatible with Changesets 2
         if: steps.current.outputs.current == 'true'
         with:
           version: pnpm version:release
@@ -129,7 +129,7 @@ jobs:
       - name: Restore local main at the validated commit
         if: steps.current.outputs.current == 'true'
         run: git checkout -B main HEAD
-      - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
+      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         if: steps.current.outputs.current == 'true'
         with:
           publish: pnpm release:publish

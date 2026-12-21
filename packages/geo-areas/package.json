@@ -33,7 +33,7 @@
     "echarts": "^6.1.0",
     "esbuild": "^0.28.2",
     "i18n-iso-countries": "^7.14.0",
-    "libphonenumber-js": "^1.13.18",
+    "libphonenumber-js": "^1.13.19",
     "pinyin-pro": "^3.29.5",
     "typescript": "~7.0.2"
   },

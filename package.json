@@ -38,7 +38,7 @@
   "license": "MIT",
   "lint-staged": {
     "*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,vue}": [
-      "oxlint --fix --deny-warnings",
+      "oxlint --fix --deny-warnings --no-error-on-unmatched-pattern",
       "oxfmt --write --no-error-on-unmatched-pattern"
     ],
     "*.{json,jsonc,yaml,yml,md,html,css}": "oxfmt --write --no-error-on-unmatched-pattern"

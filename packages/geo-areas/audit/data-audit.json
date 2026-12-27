@@ -1,5 +1,5 @@
 {
-  "fingerprint": "68114133fc4d6ec57f5efe30f8fcb426b58cf95cd388086525e4653524bfbd24",
+  "fingerprint": "5a327c9caf9e8c00a3e52dfc529a6d499788646fa7934389e8c1484a8c24c09e",
   "scope": "Snapshot/source reconciliation, including IANA IDs and CLDR names. The test suite checks time zone boundaries separately. This audit does not certify current administrative boundaries.",
   "counts": {
     "countries": 249,

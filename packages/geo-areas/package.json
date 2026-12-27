@@ -28,8 +28,8 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@vant/area-data": "^2.2.0",
-    "cldr-core": "^49.0.0",
-    "cldr-localenames-full": "^49.0.0",
+    "cldr-core": "^49.1.0",
+    "cldr-localenames-full": "^49.1.0",
     "echarts": "^6.1.0",
     "esbuild": "^0.28.2",
     "i18n-iso-countries": "^7.14.0",

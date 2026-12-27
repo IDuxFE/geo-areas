@@ -3,10 +3,10 @@
   "packages": {
     "@vant/area-data": "2.2.0",
     "i18n-iso-countries": "7.14.0",
-    "libphonenumber-js": "1.13.18",
+    "libphonenumber-js": "1.13.19",
     "pinyin-pro": "3.29.5",
-    "cldr-core": "49.0.0",
-    "cldr-localenames-full": "49.0.0"
+    "cldr-core": "49.1.0",
+    "cldr-localenames-full": "49.1.0"
   },
   "icu": "78.3",
   "cldr": "48.0",
@@ -2032,14 +2032,14 @@
       "firstRetrievedAt": "2026-11-23T12:11:50.793Z"
     },
     {
-      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-bcp47/bcp47/timezone.json",
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.1.0/cldr-json/cldr-bcp47/bcp47/timezone.json",
       "sha256": "e9ba00dc084c02f427660e5009724159478efac4e1663d2d0cacab17d733a7af",
-      "firstRetrievedAt": "2026-12-07T08:32:58.887Z"
+      "firstRetrievedAt": "2026-12-27T21:14:23.786Z"
     },
     {
-      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-dates-full/main/zh/timeZoneNames.json",
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.1.0/cldr-json/cldr-dates-full/main/zh/timeZoneNames.json",
       "sha256": "188d1a1070c6b96b856cbfbfaa695766e550e526f93f2c5374eb355feda99771",
-      "firstRetrievedAt": "2026-12-07T08:32:58.869Z"
+      "firstRetrievedAt": "2026-12-27T21:14:23.777Z"
     }
   ],
   "coverage": {
@@ -12595,6 +12595,6 @@
     ],
     "chinaMapsWithFullErrors": []
   },
-  "fingerprint": "37191f48f7909c6a75e5405d4e3f6b9fa4397cbf6e686bb59dd72ed67ba87e1c",
-  "updatedAt": "2026-12-14T03:42:21.059Z"
+  "fingerprint": "5a327c9caf9e8c00a3e52dfc529a6d499788646fa7934389e8c1484a8c24c09e",
+  "updatedAt": "2026-12-27T21:14:32.668Z"
 }
